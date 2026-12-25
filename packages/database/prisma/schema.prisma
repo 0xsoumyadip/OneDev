@@ -12,9 +12,14 @@ datasource db {
   provider = "postgresql"
 }
 
+enum VisibilityType {
+  PUBLIC
+  PRIVATE
+}
+
 model User {
   id            String    @id
-  name          String
+  username      String?   @unique
   email         String
   emailVerified Boolean   @default(false)
   image         String?
@@ -75,3 +80,47 @@ model Verification {
   @@map("verification")
 }
 
+model GithubAccount {
+  id        String      @id @default(uuid())
+  userId      String
+  githubId    String
+  githubUserName  String
+  accessToken     String
+  creatdAt      DateTime        @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model GithubInstallation {
+  id          String        @id @default(uuid())
+  userId      String
+  installationId      String
+  accountLogin      String
+  accountType       String
+  createdAt         DateTime      @default(now())
+}
+
+model Repository {
+  id          String            @id @default(uuid())
+  userId        String
+  insatallationId   String
+  name          String
+  description     String?
+  defaultBranch       String
+  language        String?
+  visibility      VisibilityType
+  url             String
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model RepositoryAnalysis {
+  id        String            @id @default(uuid())
+  userId      String
+  repoId      String
+  status      AnalysisStatus
+  commitMag     String
+  score         Float?
+  startedAt       DateTime?
+  completedAt         DateTime?
+  createdAt         DateTime          @default(now())
+}

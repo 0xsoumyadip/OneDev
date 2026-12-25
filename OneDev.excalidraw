@@ -82,8 +82,8 @@
     {
       "id": "31bHFDKuZOwjYM12lvTsW",
       "type": "text",
-      "x": 304.2326965332031,
-      "y": 199.45785522460938,
+      "x": 304.10822230970524,
+      "y": 199.6403328818634,
       "width": 212.619873046875,
       "height": 150,
       "angle": 0,
@@ -99,8 +99,8 @@
       "index": "a4",
       "roundness": null,
       "seed": 288953690,
-      "version": 181,
-      "versionNonce": 60535686,
+      "version": 182,
+      "versionNonce": 1849747441,
       "isDeleted": false,
       "boundElements": [
         {
@@ -112,7 +112,7 @@
           "type": "arrow"
         }
       ],
-      "updated": 1798146274602,
+      "updated": 1798192309482,
       "link": null,
       "locked": false,
       "text": "id: String\nemail: string(unique)\nusername: string?\navatarurl: string?\ncreatedAt: Datetime\nupdatedAt: DateTime",
@@ -426,7 +426,7 @@
       "x": 336.38117150032906,
       "y": 524.1991123161694,
       "width": 212.619873046875,
-      "height": 300,
+      "height": 275,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -440,8 +440,8 @@
       "index": "aG",
       "roundness": null,
       "seed": 1419856538,
-      "version": 469,
-      "versionNonce": 183180250,
+      "version": 474,
+      "versionNonce": 134945599,
       "isDeleted": false,
       "boundElements": [
         {
@@ -457,16 +457,16 @@
           "type": "arrow"
         }
       ],
-      "updated": 1798146453620,
+      "updated": 1798192717068,
       "link": null,
       "locked": false,
-      "text": "id: String\nuserId: string\ninstallationId: string\nrepoId: stirng\nname: string\ndescription: string?\ndefaultBranch: string\nlanguage: string?\nvisibility: string\nurl: string\ncreatedAt: DateTime\nupdatedAt: DateTime",
+      "text": "id: String\n    userId: string\ninstallationId: string\nname: string\ndescription: string?\ndefaultBranch: string\nlanguage: string?\nvisibility: string\nurl: string\ncreatedAt: DateTime\nupdatedAt: DateTime",
       "fontSize": 20,
       "fontFamily": 5,
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "originalText": "id: String\nuserId: string\ninstallationId: string\nrepoId: stirng\nname: string\ndescription: string?\ndefaultBranch: string\nlanguage: string?\nvisibility: string\nurl: string\ncreatedAt: DateTime\nupdatedAt: DateTime",
+      "originalText": "id: String\n    userId: string\ninstallationId: string\nname: string\ndescription: string?\ndefaultBranch: string\nlanguage: string?\nvisibility: string\nurl: string\ncreatedAt: DateTime\nupdatedAt: DateTime",
       "autoResize": true,
       "lineHeight": 1.25
     },
@@ -933,10 +933,10 @@
     {
       "id": "8F-nkX-MKQFtaI8vHW3WO",
       "type": "arrow",
-      "x": 529.0539028634582,
-      "y": 204.85199540734322,
-      "width": 80.82597746075317,
-      "height": 3.0349873394762312,
+      "x": 528.9294286399604,
+      "y": 205.03447306459725,
+      "width": 80.950451684251,
+      "height": 3.217464996730257,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -950,11 +950,11 @@
       "index": "aa",
       "roundness": null,
       "seed": 1313220806,
-      "version": 64,
-      "versionNonce": 1340040026,
+      "version": 65,
+      "versionNonce": 580960721,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798146246807,
+      "updated": 1798192309484,
       "link": null,
       "locked": false,
       "points": [
@@ -963,16 +963,16 @@
           0
         ],
         [
-          41.402144194647235,
+          41.46438130639615,
           0
         ],
         [
-          41.402144194647235,
-          -3.0349873394762312
+          41.46438130639615,
+          -3.217464996730257
         ],
         [
-          80.82597746075317,
-          -3.0349873394762312
+          80.950451684251,
+          -3.217464996730257
         ]
       ],
       "lastCommittedPoint": null,
@@ -1041,10 +1041,10 @@
     {
       "id": "rGoESbZK7ndjflVbSOcSY",
       "type": "arrow",
-      "x": 501.210123990311,
-      "y": 168.37552432068105,
-      "width": 520.3861966246458,
-      "height": 111.78630977165649,
+      "x": 501.0856497668131,
+      "y": 168.55800197793508,
+      "width": 0,
+      "height": 0,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -1058,11 +1058,11 @@
       "index": "ac",
       "roundness": null,
       "seed": 761397062,
-      "version": 462,
-      "versionNonce": 247977818,
+      "version": 464,
+      "versionNonce": 361054609,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798146293536,
+      "updated": 1798192309516,
       "link": null,
       "locked": false,
       "points": [
@@ -1072,19 +1072,7 @@
         ],
         [
           0,
-          -111.78630977165649
-        ],
-        [
-          480.3861966246458,
-          -111.78630977165649
-        ],
-        [
-          480.3861966246458,
-          -25.305870667919805
-        ],
-        [
-          520.3861966246458,
-          -25.305870667919805
+          0
         ]
       ],
       "lastCommittedPoint": null,
@@ -1109,21 +1097,9 @@
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "elbowed": true,
-      "fixedSegments": [
-        {
-          "index": 2,
-          "start": [
-            0,
-            -111.78630977165649
-          ],
-          "end": [
-            480.3861966246458,
-            -111.78630977165649
-          ]
-        }
-      ],
-      "startIsSpecial": false,
-      "endIsSpecial": true
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null
     },
     {
       "id": "GWlyITeNI7pjDjiRFzwaf",
@@ -1168,7 +1144,7 @@
       "x": 315.3449705220963,
       "y": 442.52754282093554,
       "width": 21.036200978232785,
-      "height": 76.67156949523383,
+      "height": 77.08823616190045,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -1182,11 +1158,11 @@
       "index": "ae",
       "roundness": null,
       "seed": 1369421018,
-      "version": 23,
-      "versionNonce": 1239921306,
+      "version": 28,
+      "versionNonce": 1537432415,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798146326969,
+      "updated": 1798192717070,
       "link": null,
       "locked": false,
       "points": [
@@ -1204,7 +1180,7 @@
         ],
         [
           21.036200978232785,
-          76.67156949523383
+          77.08823616190045
         ]
       ],
       "lastCommittedPoint": null,
@@ -1606,7 +1582,7 @@
       "id": "K7CdrX4gIfwQr1rvRfAjt",
       "type": "arrow",
       "x": 528.8715722402889,
-      "y": 837.6295374828,
+      "y": 811.5103353855807,
       "width": 523.1752509402594,
       "height": 335.92897324506964,
       "angle": 0,
@@ -1622,11 +1598,11 @@
       "index": "am",
       "roundness": null,
       "seed": 677505690,
-      "version": 506,
-      "versionNonce": 1402286790,
+      "version": 511,
+      "versionNonce": 1853790079,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798146464409,
+      "updated": 1798192717070,
       "link": null,
       "locked": false,
       "points": [
@@ -1636,19 +1612,19 @@
         ],
         [
           0,
-          26.569574833369416
+          52.68877693058869
         ],
         [
           453.2362622243553,
-          26.569574833369416
+          52.68877693058869
         ],
         [
           453.2362622243553,
-          -309.3593984117002
+          -283.24019631448095
         ],
         [
           523.1752509402594,
-          -309.3593984117002
+          -283.24019631448095
         ]
       ],
       "lastCommittedPoint": null,
@@ -1678,11 +1654,11 @@
           "index": 3,
           "start": [
             453.2362622243553,
-            26.569574833369416
+            52.68877693058869
           ],
           "end": [
             453.2362622243553,
-            -309.3593984117002
+            -283.24019631448095
           ]
         }
       ],
@@ -2077,7 +2053,7 @@
       "version": 216,
       "versionNonce": 1763817560,
       "isDeleted": false,
-      "boundElements": null,
+      "boundElements": [],
       "updated": 1798146880040,
       "link": null,
       "locked": false,
