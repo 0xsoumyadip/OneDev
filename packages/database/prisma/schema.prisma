@@ -113,6 +113,15 @@ model Repository {
   updatedAt       DateTime        @updatedAt
 }
 
+enum AnalysisStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
 model RepositoryAnalysis {
   id        String            @id @default(uuid())
   userId      String
@@ -142,6 +151,15 @@ model PullRequest {
   updatedAt       DateTime        @updatedAt
 }
 
+enum ReviewStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
 model PullRequestReview  {
   id                String          @id @default(uuid())
   pullrquestId      String
@@ -149,17 +167,25 @@ model PullRequestReview  {
   status            ReviewStatus
   summery           String
   score             Float?
-  recomendation     String
+  recommendation     String
   startedAT         DateTime?
   completedAT       DateTime?
   createdAt         DateTime          @default(now())
+}
+
+enum FindingSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
 }
 
 model ReviewFinding {
   id                String          @id @default(uuid())
   repoAnalysisId      String
   pullrequestreviewId   String
-  serverity         findServerity
+  serverity         FindingSeverity
   category              String
   title                 String
   description           String?
