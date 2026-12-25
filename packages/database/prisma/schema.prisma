@@ -1,8 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -17,30 +15,71 @@ enum VisibilityType {
   PRIVATE
 }
 
+enum AnalysisStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum ReviewStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum FindingSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+enum GithubAccountType {
+  USER
+  ORGANIZATION
+}
+
+enum PullRequestState {
+  OPEN
+  CLOSED
+  MERGED
+}
+
+enum ReviewRecommendation {
+  APPROVE
+  COMMENT
+  REQUEST_CHANGES
+}
+
 model User {
-  id            String    @id
-  username      String?   @unique
-  email         String
-  emailVerified Boolean   @default(false)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  githubaccount  GithubAccount[]
-  githubinstallation  GithubInstallation[]
-  repository         Repository[]
-  repositoryanalysis   RepositoryAnalysis[]
+  id                  String               @id
+  username            String?              @unique
+  email               String               @unique
+  emailVerified       Boolean              @default(false)
+  image               String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  sessions            Session[]
+  accounts            Account[]
+  githubAccounts      GithubAccount[]
+  githubInstallations GithubInstallation[]
+  repositories        Repository[]
+  repositoryAnalyses  RepositoryAnalysis[]
 
-
-  @@unique([email])
   @@map("user")
 }
 
 model Session {
   id        String   @id
   expiresAt DateTime
-  token     String
+  token     String   @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   ipAddress String?
@@ -48,7 +87,6 @@ model Session {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([token])
   @@index([userId])
   @@map("session")
 }
@@ -69,6 +107,7 @@ model Account {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
+  @@unique([providerId, accountId])
   @@index([userId])
   @@map("account")
 }
@@ -86,133 +125,148 @@ model Verification {
 }
 
 model GithubAccount {
-  id        String      @id @default(uuid())
-  userId      String
-  githubId    String
-  githubUserName  String
-  accessToken     String
-  creatdAt      DateTime        @default(now())
-  updatedAt       DateTime      @updatedAt
-  user            User      @relation( fields: [userId], references: [id], onDelete: Cascade)
+  id             String   @id @default(uuid())
+  userId         String
+  githubId       String
+  githubUserName String
+  accessToken    String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, githubId])
+  @@index([githubId])
+  @@map("github_account")
 }
 
 model GithubInstallation {
-  id          String        @id @default(uuid())
-  userId      String
-  installationId      String
-  accountLogin      String
-  accountType       String
-  createdAt         DateTime      @default(now())
-  user            User      @relation( fields: [userId], references: [id], onDelete: Cascade)
+  id             String            @id @default(uuid())
+  userId         String
+  installationId String            @unique
+  accountLogin   String
+  accountType    GithubAccountType
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repositories   Repository[]
 
+  @@index([userId])
+  @@map("github_installation")
 }
 
 model Repository {
-  id          String            @id @default(uuid())
-  userId        String
-  insatallationId   String
-  name          String
-  description     String?
-  defaultBranch       String
-  language        String?
-  visibility      VisibilityType
-  url             String
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-  user            User      @relation( fields: [userId], references: [id], onDelete: Cascade)
-  repositoryanalysis   RepositoryAnalysis[]
-  pullrequest          PullRequest[]
-}
+  id                   String               @id @default(uuid())
+  userId               String
+  githubInstallationId String
+  name                 String
+  description          String?
+  defaultBranch        String
+  language             String?
+  visibility           VisibilityType
+  url                  String
+  lastSyncedAt         DateTime?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  user                 User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  githubInstallation   GithubInstallation   @relation(fields: [githubInstallationId], references: [id], onDelete: Cascade)
+  repositoryAnalyses   RepositoryAnalysis[]
+  pullRequests         PullRequest[]
 
-enum AnalysisStatus {
-  PENDING
-  QUEUED
-  RUNNING
-  COMPLETED
-  FAILED
-  CANCELLED
+  @@unique([githubInstallationId, name])
+  @@index([userId])
+  @@map("repository")
 }
 
 model RepositoryAnalysis {
-  id        String            @id @default(uuid())
-  userId      String
-  repoId      String
-  status      AnalysisStatus
-  commitMag     String
-  score         Float?
-  startedAt       DateTime?
-  completedAt         DateTime?
-  createdAt         DateTime          @default(now())   
-  user            User      @relation( fields: [userId], references: [id], onDelete: Cascade)
-  repository      Repository    @relation( fields: [repoId], references: [id], onDelete: Cascade)
-  reviewfinding   ReviewFinding[]
-}
+  id               String          @id @default(uuid())
+  userId           String
+  repoId           String
+  status           AnalysisStatus  @default(PENDING)
+  commitSha        String
+  architectureJson Json?
+  summary          String?
+  score            Float?
+  model            String?
+  promptVersion    String?
+  inputTokens      Int?
+  outputTokens     Int?
+  durationMs       Int?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repository       Repository      @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  findings         ReviewFinding[]
 
+  @@unique([repoId, commitSha])
+  @@index([userId])
+  @@index([status])
+  @@map("repository_analysis")
+}
 
 model PullRequest {
-  id            String              @id @default(uuid())
-  repoId        String
-  prId          BigInt
-  number        Int
-  title         String
-  description   String?
-  sourceBranch  String
-  baseSHA       String       
-  headSHA       String
-  state        String
-  url           String
-  createdAt         DateTime          @default(now())
-  updatedAt       DateTime        @updatedAt
-  repository      Repository    @relation( fields: [repoId], references: [id], onDelete: Cascade)
-  pullrequestreview   PullRequestReview[]
+  id           String              @id @default(uuid())
+  repoId       String
+  prId         BigInt              @unique
+  number       Int
+  title        String
+  description  String?
+  sourceBranch String
+  baseSha      String
+  headSha      String
+  state        PullRequestState    @default(OPEN)
+  url          String
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  repository   Repository          @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  reviews      PullRequestReview[]
+
+  @@unique([repoId, number])
+  @@map("pull_request")
 }
 
-enum ReviewStatus {
-  PENDING
-  QUEUED
-  RUNNING
-  COMPLETED
-  FAILED
-  CANCELLED
-}
+model PullRequestReview {
+  id             String                @id @default(uuid())
+  pullRequestId  String
+  headSha        String
+  status         ReviewStatus          @default(PENDING)
+  summary        String?
+  score          Float?
+  recommendation ReviewRecommendation?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  pullRequest    PullRequest           @relation(fields: [pullRequestId], references: [id], onDelete: Cascade)
+  findings       ReviewFinding[]
 
-model PullRequestReview  {
-  id                String          @id @default(uuid())
-  pullrequestId      String
-  headSHA           String
-  status            ReviewStatus
-  summery           String
-  score             Float?
-  recommendation     String
-  startedAT         DateTime?
-  completedAT       DateTime?
-  createdAt         DateTime          @default(now())
-  pullrequest       PullRequest      @relation( fields: [pullrequestId], references: [id], onDelete: Cascade)
-  reviewfinding     ReviewFinding[]
-}
-
-enum FindingSeverity {
-  CRITICAL
-  HIGH
-  MEDIUM
-  LOW
-  INFO
+  @@unique([pullRequestId, headSha])
+  @@index([status])
+  @@map("pull_request_review")
 }
 
 model ReviewFinding {
-  id                String          @id @default(uuid())
-  repoAnalysisId      String
-  pullrequestreviewId   String
-  serverity         FindingSeverity
-  category              String
-  title                 String
-  description           String?
-  suggestion            String
-  filePath              String
-  startline             Int?
-  endline               Int?
-  codeSnippet           String?
-  createdAT             DateTime
-  repoanalysis          RepositoryAnalysis  @relation( fields: [repoAnalysisId], references: [id], onDelete: Cascade)
-  pullrequestreview      PullRequestReview  @relation(fields: [pullrequestreviewId], references: [id], onDelete: Cascade)
+  id                  String              @id @default(uuid())
+  repoAnalysisId      String?
+  pullRequestReviewId String?
+  severity            FindingSeverity
+  category            String
+  title               String
+  description         String?
+  suggestion          String?
+  filePath            String
+  startLine           Int?
+  endLine             Int?
+  codeSnippet         String?
+  githubCommentId     String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  repoAnalysis        RepositoryAnalysis? @relation(fields: [repoAnalysisId], references: [id], onDelete: Cascade)
+  pullRequestReview   PullRequestReview?  @relation(fields: [pullRequestReviewId], references: [id], onDelete: Cascade)
+
+  @@index([repoAnalysisId])
+  @@index([pullRequestReviewId])
+  @@index([severity])
+  @@map("review_finding")
 }
