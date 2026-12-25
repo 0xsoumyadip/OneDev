@@ -663,8 +663,8 @@
     {
       "id": "arNvZ_6sowA7cGSiMlK6c",
       "type": "text",
-      "x": 1049.962777770392,
-      "y": 570.1397556267161,
+      "x": 1055.2349136041016,
+      "y": 566.9218367961759,
       "width": 212.619873046875,
       "height": 325,
       "angle": 0,
@@ -680,8 +680,8 @@
       "index": "aM",
       "roundness": null,
       "seed": 993729242,
-      "version": 488,
-      "versionNonce": 1241132742,
+      "version": 530,
+      "versionNonce": 756681450,
       "isDeleted": false,
       "boundElements": [
         {
@@ -689,7 +689,7 @@
           "type": "arrow"
         }
       ],
-      "updated": 1798146503213,
+      "updated": 1798193820139,
       "link": null,
       "locked": false,
       "text": "id: String\nrepoId: string\nprId: BigInt\nnumber: int\ntitle: string\ndescription: string?\nsourceBranch: string\nbaseSHA: String\nheadSHA: string\nstate: string\nurl: string\ncreatedAt: DateTime\nupdatedAt: DateTime",
@@ -1705,10 +1705,10 @@
     {
       "id": "bG8We3PbLwPqd_JR2dYrM",
       "type": "arrow",
-      "x": 1025.4499596080555,
-      "y": 880.7573331678436,
-      "width": 421.8740509093974,
-      "height": 67.6448238886062,
+      "x": 1030.722095441765,
+      "y": 877.5394143373034,
+      "width": 427.146186743107,
+      "height": 70.86274271914647,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -1722,11 +1722,11 @@
       "index": "ao",
       "roundness": null,
       "seed": 451386566,
-      "version": 207,
-      "versionNonce": 294938118,
+      "version": 249,
+      "versionNonce": 1143807402,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798146503213,
+      "updated": 1798193820139,
       "link": null,
       "locked": false,
       "points": [
@@ -1735,16 +1735,16 @@
           0
         ],
         [
-          -201.18061637353048,
+          -203.81668429038518,
           0
         ],
         [
-          -201.18061637353048,
-          67.6448238886062
+          -203.81668429038518,
+          70.86274271914647
         ],
         [
-          -421.8740509093974,
-          67.6448238886062
+          -427.146186743107,
+          70.86274271914647
         ]
       ],
       "lastCommittedPoint": null,

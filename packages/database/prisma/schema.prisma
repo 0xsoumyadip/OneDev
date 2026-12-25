@@ -124,3 +124,49 @@ model RepositoryAnalysis {
   completedAt         DateTime?
   createdAt         DateTime          @default(now())
 }
+
+
+model PullRequest {
+  id            String              @id @default(uuid())
+  repoId        String
+  prId          BigInt
+  number        Int
+  title         String
+  description   String?
+  sourceBranch  String
+  baseSHA       String       
+  headSHA       String
+  state        String
+  url           String
+  createdAt         DateTime          @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model PullRequestReview  {
+  id                String          @id @default(uuid())
+  pullrquestId      String
+  headSHA           String
+  status            ReviewStatus
+  summery           String
+  score             Float?
+  recomendation     String
+  startedAT         DateTime?
+  completedAT       DateTime?
+  createdAt         DateTime          @default(now())
+}
+
+model ReviewFinding {
+  id                String          @id @default(uuid())
+  repoAnalysisId      String
+  pullrequestreviewId   String
+  serverity         findServerity
+  category              String
+  title                 String
+  description           String?
+  suggestion            String
+  filePath              String
+  startline             Int?
+  endline               Int?
+  codeSnippet           String?
+  createdAT             DateTime
+}
