@@ -1,8 +1,342 @@
 import { z } from "zod";
 
-export const githubAccountSchema = z.object({
-  userId: z.string().min(1),
-  githubId: z.string().min(1),
-  githubUserName: z.string().min(1).max(100),
-  accessToken: z.string().min(1),
+// ---------------------------------------------------------------------------
+// Primitives
+// ---------------------------------------------------------------------------
+
+const nonEmptyString = z.string().min(1);
+const idSchema = nonEmptyString;
+const uuidSchema = z.uuid();
+const shaSchema = z
+  .string()
+  .regex(/^[0-9a-f]{7,64}$/i, "Must be a valid commit SHA");
+const dateSchema = z.coerce.date();
+
+const optionalNullableString = (max = 5000) =>
+  z.string().max(max).nullable().optional();
+const optionalNullableDate = dateSchema.nullable().optional();
+const optionalNullableInt = (min = 0) =>
+  z.number().int().min(min).nullable().optional();
+const optionalNullableScore = z.number().min(0).max(100).nullable().optional();
+
+// ---------------------------------------------------------------------------
+// Enums (mirror schema.prisma)
+// ---------------------------------------------------------------------------
+
+export const visibilityTypeSchema = z.enum(["PUBLIC", "PRIVATE"]);
+export const analysisStatusSchema = z.enum([
+  "PENDING",
+  "QUEUED",
+  "RUNNING",
+  "COMPLETED",
+  "FAILED",
+  "CANCELLED",
+]);
+export const reviewStatusSchema = z.enum([
+  "PENDING",
+  "QUEUED",
+  "RUNNING",
+  "COMPLETED",
+  "FAILED",
+  "CANCELLED",
+]);
+export const findingSeveritySchema = z.enum([
+  "CRITICAL",
+  "HIGH",
+  "MEDIUM",
+  "LOW",
+  "INFO",
+]);
+export const githubAccountTypeSchema = z.enum(["USER", "ORGANIZATION"]);
+export const pullRequestStateSchema = z.enum(["OPEN", "CLOSED", "MERGED"]);
+export const reviewRecommendationSchema = z.enum([
+  "APPROVE",
+  "COMMENT",
+  "REQUEST_CHANGES",
+]);
+
+// ---------------------------------------------------------------------------
+// User (OAuth-only: password and other credential fields are rejected)
+// ---------------------------------------------------------------------------
+
+const userInput = z.strictObject({
+  id: idSchema,
+  username: z.string().min(1).max(50).nullable().optional(),
+  email: z.email(),
+  emailVerified: z.boolean().default(false).optional(),
+  image: z.url().nullable().optional(),
 });
+
+export const userSchema = z.object({
+  id: idSchema,
+  username: z.string().min(1).max(50).nullable(),
+  email: z.email(),
+  emailVerified: z.boolean(),
+  image: z.url().nullable(),
+  createdAt: dateSchema,
+  updatedAt: dateSchema,
+});
+export const createUserSchema = userInput;
+export const updateUserSchema = userInput.omit({ id: true }).partial();
+
+// ---------------------------------------------------------------------------
+// Application models
+// ---------------------------------------------------------------------------
+
+// GithubAccount
+const githubAccountInput = z.object({
+  userId: idSchema,
+  githubId: nonEmptyString,
+  githubUserName: z.string().min(1).max(100),
+  accessToken: nonEmptyString,
+});
+
+export const githubAccountSchema = z.object({
+  id: uuidSchema,
+  userId: idSchema,
+  githubId: nonEmptyString,
+  githubUserName: z.string().min(1).max(100),
+  accessToken: nonEmptyString,
+  createdAt: dateSchema,
+  updatedAt: dateSchema,
+});
+export const createGithubAccountSchema = githubAccountInput;
+export const updateGithubAccountSchema = githubAccountInput
+  .omit({ userId: true })
+  .partial();
+
+// GithubInstallation
+const githubInstallationInput = z.object({
+  userId: idSchema,
+  installationId: nonEmptyString,
+  accountLogin: nonEmptyString,
+  accountType: githubAccountTypeSchema,
+});
+
+export const githubInstallationSchema = z.object({
+  id: uuidSchema,
+  userId: idSchema,
+  installationId: nonEmptyString,
+  accountLogin: nonEmptyString,
+  accountType: githubAccountTypeSchema,
+  createdAt: dateSchema,
+  updatedAt: dateSchema,
+});
+export const createGithubInstallationSchema = githubInstallationInput;
+export const updateGithubInstallationSchema = githubInstallationInput
+  .omit({ userId: true, installationId: true })
+  .partial();
+
+// Repository
+const repositoryInput = z.object({
+  userId: idSchema,
+  githubInstallationId: uuidSchema,
+  name: z.string().min(1).max(100),
+  description: optionalNullableString(500),
+  defaultBranch: nonEmptyString,
+  language: z.string().max(50).nullable().optional(),
+  visibility: visibilityTypeSchema,
+  url: z.url(),
+  lastSyncedAt: optionalNullableDate,
+});
+
+export const repositorySchema = z.object({
+  id: uuidSchema,
+  userId: idSchema,
+  githubInstallationId: uuidSchema,
+  name: z.string().min(1).max(100),
+  description: z.string().max(500).nullable(),
+  defaultBranch: nonEmptyString,
+  language: z.string().max(50).nullable(),
+  visibility: visibilityTypeSchema,
+  url: z.url(),
+  lastSyncedAt: dateSchema.nullable(),
+  createdAt: dateSchema,
+  updatedAt: dateSchema,
+});
+export const createRepositorySchema = repositoryInput;
+export const updateRepositorySchema = repositoryInput
+  .omit({ userId: true, githubInstallationId: true })
+  .partial();
+
+// RepositoryAnalysis
+const repositoryAnalysisInput = z.object({
+  userId: idSchema,
+  repoId: uuidSchema,
+  status: analysisStatusSchema.default("PENDING").optional(),
+  commitSha: shaSchema,
+  architectureJson: z.json().nullable().optional(),
+  summary: optionalNullableString(),
+  score: optionalNullableScore,
+  model: z.string().max(100).nullable().optional(),
+  promptVersion: z.string().max(50).nullable().optional(),
+  inputTokens: optionalNullableInt(),
+  outputTokens: optionalNullableInt(),
+  durationMs: optionalNullableInt(),
+  startedAt: optionalNullableDate,
+  completedAt: optionalNullableDate,
+});
+
+export const repositoryAnalysisSchema = z.object({
+  id: uuidSchema,
+  userId: idSchema,
+  repoId: uuidSchema,
+  status: analysisStatusSchema,
+  commitSha: shaSchema,
+  architectureJson: z.json().nullable(),
+  summary: z.string().max(5000).nullable(),
+  score: z.number().min(0).max(100).nullable(),
+  model: z.string().max(100).nullable(),
+  promptVersion: z.string().max(50).nullable(),
+  inputTokens: z.number().int().min(0).nullable(),
+  outputTokens: z.number().int().min(0).nullable(),
+  durationMs: z.number().int().min(0).nullable(),
+  startedAt: dateSchema.nullable(),
+  completedAt: dateSchema.nullable(),
+  createdAt: dateSchema,
+  updatedAt: dateSchema,
+});
+export const createRepositoryAnalysisSchema = repositoryAnalysisInput;
+export const updateRepositoryAnalysisSchema = repositoryAnalysisInput
+  .omit({ userId: true, repoId: true, commitSha: true })
+  .partial();
+
+// PullRequest
+const pullRequestInput = z.object({
+  repoId: uuidSchema,
+  prId: z.coerce.bigint().positive(),
+  number: z.number().int().positive(),
+  title: nonEmptyString,
+  description: optionalNullableString(),
+  sourceBranch: nonEmptyString,
+  baseSha: shaSchema,
+  headSha: shaSchema,
+  state: pullRequestStateSchema.default("OPEN").optional(),
+  url: z.url(),
+});
+
+export const pullRequestSchema = z.object({
+  id: uuidSchema,
+  repoId: uuidSchema,
+  prId: z.coerce.bigint().positive(),
+  number: z.number().int().positive(),
+  title: nonEmptyString,
+  description: z.string().max(5000).nullable(),
+  sourceBranch: nonEmptyString,
+  baseSha: shaSchema,
+  headSha: shaSchema,
+  state: pullRequestStateSchema,
+  url: z.url(),
+  createdAt: dateSchema,
+  updatedAt: dateSchema,
+});
+export const createPullRequestSchema = pullRequestInput;
+export const updatePullRequestSchema = pullRequestInput
+  .omit({ repoId: true, prId: true, number: true })
+  .partial();
+
+// PullRequestReview
+const pullRequestReviewInput = z.object({
+  pullRequestId: uuidSchema,
+  headSha: shaSchema,
+  status: reviewStatusSchema.default("PENDING").optional(),
+  summary: optionalNullableString(),
+  score: optionalNullableScore,
+  recommendation: reviewRecommendationSchema.nullable().optional(),
+  startedAt: optionalNullableDate,
+  completedAt: optionalNullableDate,
+});
+
+export const pullRequestReviewSchema = z.object({
+  id: uuidSchema,
+  pullRequestId: uuidSchema,
+  headSha: shaSchema,
+  status: reviewStatusSchema,
+  summary: z.string().max(5000).nullable(),
+  score: z.number().min(0).max(100).nullable(),
+  recommendation: reviewRecommendationSchema.nullable(),
+  startedAt: dateSchema.nullable(),
+  completedAt: dateSchema.nullable(),
+  createdAt: dateSchema,
+  updatedAt: dateSchema,
+});
+export const createPullRequestReviewSchema = pullRequestReviewInput;
+export const updatePullRequestReviewSchema = pullRequestReviewInput
+  .omit({ pullRequestId: true, headSha: true })
+  .partial();
+
+// ReviewFinding
+const reviewFindingInput = z.object({
+  repoAnalysisId: uuidSchema.nullable().optional(),
+  pullRequestReviewId: uuidSchema.nullable().optional(),
+  severity: findingSeveritySchema,
+  category: nonEmptyString,
+  title: nonEmptyString,
+  description: optionalNullableString(),
+  suggestion: optionalNullableString(),
+  filePath: nonEmptyString,
+  startLine: optionalNullableInt(1),
+  endLine: optionalNullableInt(1),
+  codeSnippet: optionalNullableString(20000),
+  githubCommentId: z.string().max(100).nullable().optional(),
+});
+
+const validateFindingLines = (finding: {
+  startLine?: number | null;
+  endLine?: number | null;
+}) =>
+  finding.startLine == null ||
+  finding.endLine == null ||
+  finding.endLine >= finding.startLine;
+
+const validateSingleFindingOwner = (finding: {
+  repoAnalysisId?: string | null;
+  pullRequestReviewId?: string | null;
+}) =>
+  Number(Boolean(finding.repoAnalysisId)) +
+    Number(Boolean(finding.pullRequestReviewId)) ===
+  1;
+
+export const reviewFindingSchema = z
+  .object({
+    id: uuidSchema,
+    repoAnalysisId: uuidSchema.nullable(),
+    pullRequestReviewId: uuidSchema.nullable(),
+    severity: findingSeveritySchema,
+    category: nonEmptyString,
+    title: nonEmptyString,
+    description: z.string().max(5000).nullable(),
+    suggestion: z.string().max(5000).nullable(),
+    filePath: nonEmptyString,
+    startLine: z.number().int().min(1).nullable(),
+    endLine: z.number().int().min(1).nullable(),
+    codeSnippet: z.string().max(20000).nullable(),
+    githubCommentId: z.string().max(100).nullable(),
+    createdAt: dateSchema,
+    updatedAt: dateSchema,
+  })
+  .refine(validateSingleFindingOwner, {
+    message: "Exactly one of repoAnalysisId or pullRequestReviewId is required",
+    path: ["repoAnalysisId"],
+  })
+  .refine(validateFindingLines, {
+    message: "endLine must be greater than or equal to startLine",
+    path: ["endLine"],
+  });
+
+export const createReviewFindingSchema = reviewFindingInput
+  .refine(validateSingleFindingOwner, {
+    message: "Exactly one of repoAnalysisId or pullRequestReviewId is required",
+    path: ["repoAnalysisId"],
+  })
+  .refine(validateFindingLines, {
+    message: "endLine must be greater than or equal to startLine",
+    path: ["endLine"],
+  });
+
+export const updateReviewFindingSchema = reviewFindingInput
+  .partial()
+  .refine(validateFindingLines, {
+    message: "endLine must be greater than or equal to startLine",
+    path: ["endLine"],
+  });
