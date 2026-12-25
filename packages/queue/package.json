@@ -1,0 +1,23 @@
+{
+  "name": "queue",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/node": "^26.6.12"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "pg-boss": "^12.43.0",
+    "validation": "workspace:*"
+  },
+  "exports": {
+    ".": "./index.ts"
+  }
+}

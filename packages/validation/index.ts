@@ -342,3 +342,40 @@ export const updateReviewFindingSchema = reviewFindingInput
     message: "endLine must be greater than or equal to startLine",
     path: ["endLine"],
   });
+
+// ---------------------------------------------------------------------------
+// Queue job payloads
+// ---------------------------------------------------------------------------
+
+export const JOB_NAMES = {
+  SYNC_INSTALLATION: "sync-installation",
+  INDEX_REPOSITORY: "index-repository",
+  ANALYZE_REPOSITORY: "analyze-repository",
+  REVIEW_PULL_REQUEST: "review-pull-request",
+  POST_GITHUB_REVIEW: "post-github-review",
+} as const;
+
+export type JobName = (typeof JOB_NAMES)[keyof typeof JOB_NAMES];
+
+export const jobPayloadSchemas = {
+  [JOB_NAMES.SYNC_INSTALLATION]: z.object({
+    githubInstallationId: uuidSchema,
+  }),
+  [JOB_NAMES.INDEX_REPOSITORY]: z.object({
+    repositoryId: uuidSchema,
+    commitSha: shaSchema.optional(),
+  }),
+  [JOB_NAMES.ANALYZE_REPOSITORY]: z.object({
+    repositoryAnalysisId: uuidSchema,
+  }),
+  [JOB_NAMES.REVIEW_PULL_REQUEST]: z.object({
+    pullRequestReviewId: uuidSchema,
+  }),
+  [JOB_NAMES.POST_GITHUB_REVIEW]: z.object({
+    pullRequestReviewId: uuidSchema,
+  }),
+} satisfies Record<JobName, z.ZodType>;
+
+export type JobPayloads = {
+  [K in JobName]: z.infer<(typeof jobPayloadSchemas)[K]>;
+};
