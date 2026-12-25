@@ -62,11 +62,16 @@
       "index": "a3",
       "roundness": null,
       "seed": 1337902298,
-      "version": 59,
-      "versionNonce": 10490438,
+      "version": 60,
+      "versionNonce": 1094036753,
       "isDeleted": false,
-      "boundElements": [],
-      "updated": 1798146103596,
+      "boundElements": [
+        {
+          "id": "1_NStMHiMXnAtl_XcQ_nk",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1798194735565,
       "link": null,
       "locked": false,
       "text": "User model",
@@ -1104,8 +1109,8 @@
     {
       "id": "GWlyITeNI7pjDjiRFzwaf",
       "type": "text",
-      "x": 715.0172732577416,
-      "y": 19.253473253078425,
+      "x": 734.2446988631107,
+      "y": 36.453509842048504,
       "width": 57.310016149920614,
       "height": 40.87373211449177,
       "angle": 0,
@@ -1121,11 +1126,11 @@
       "index": "ad",
       "roundness": null,
       "seed": 147886150,
-      "version": 134,
-      "versionNonce": 1733633690,
+      "version": 156,
+      "versionNonce": 1769374897,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798146315688,
+      "updated": 1798194750188,
       "link": null,
       "locked": false,
       "text": "1:n",
@@ -2175,6 +2180,96 @@
       "originalText": "enum FindingServerity {\n    CRITICAL\n    HIGH\n    MEDIUM\n    LOW\n    INFO\n}",
       "autoResize": true,
       "lineHeight": 1.25
+<<<<<<< Updated upstream
+=======
+    },
+    {
+      "id": "1_NStMHiMXnAtl_XcQ_nk",
+      "type": "arrow",
+      "x": 471.93836975097656,
+      "y": 166.23800382724374,
+      "width": 595.2465433246823,
+      "height": 76.90270700753797,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "index": "b00",
+      "roundness": null,
+      "seed": 721631391,
+      "version": 277,
+      "versionNonce": 506456465,
+      "isDeleted": false,
+      "boundElements": null,
+      "updated": 1798194746734,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          40,
+          0
+        ],
+        [
+          40,
+          -75.26150339944792
+        ],
+        [
+          274.8289754319901,
+          -75.26150339944792
+        ],
+        [
+          274.8289754319901,
+          -76.90270700753797
+        ],
+        [
+          595.2465433246823,
+          -76.90270700753797
+        ],
+        [
+          595.2465433246823,
+          -44.10948849760942
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "boK6FNLZoRDyan_G2zV88",
+        "fixedPoint": [
+          1.043009719582351,
+          0.9999999999999999
+        ],
+        "focus": 0,
+        "gap": 0
+      },
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": true,
+      "fixedSegments": [
+        {
+          "index": 3,
+          "start": [
+            40,
+            -75.26150339944792
+          ],
+          "end": [
+            274.8289754319901,
+            -75.26150339944792
+          ]
+        }
+      ],
+      "startIsSpecial": false,
+      "endIsSpecial": false
+>>>>>>> Stashed changes
     }
   ],
   "appState": {
