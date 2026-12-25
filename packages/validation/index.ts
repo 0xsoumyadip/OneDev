@@ -61,6 +61,7 @@ export const reviewRecommendationSchema = z.enum([
 
 const userInput = z.strictObject({
   id: idSchema,
+  name: nonEmptyString,
   username: z.string().min(1).max(50).nullable().optional(),
   email: z.email(),
   emailVerified: z.boolean().default(false).optional(),
@@ -69,6 +70,7 @@ const userInput = z.strictObject({
 
 export const userSchema = z.object({
   id: idSchema,
+  name: nonEmptyString,
   username: z.string().min(1).max(50).nullable(),
   email: z.email(),
   emailVerified: z.boolean(),

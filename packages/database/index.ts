@@ -1,6 +1,12 @@
-import "dotenv/config";
+import { fileURLToPath } from "node:url";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "./generated/prisma/client";
+
+try {
+  process.loadEnvFile(fileURLToPath(new URL("./.env", import.meta.url)));
+} catch {
+  // .env is optional; environment variables may be provided externally.
+}
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {

@@ -25,6 +25,7 @@ CREATE TYPE "ReviewRecommendation" AS ENUM ('APPROVE', 'COMMENT', 'REQUEST_CHANG
 -- CreateTable
 CREATE TABLE "user" (
     "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
     "username" TEXT,
     "email" TEXT NOT NULL,
     "emailVerified" BOOLEAN NOT NULL DEFAULT false,
