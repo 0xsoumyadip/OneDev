@@ -24,6 +24,12 @@ const optionalNullableScore = z.number().min(0).max(100).nullable().optional();
 // Enums (mirror schema.prisma)
 // ---------------------------------------------------------------------------
 
+export const idParamSchema = z.object({
+  id: uuidSchema
+});
+export const indexRepositoryBodySchema = z.strictObject({
+  commitSha: shaSchema.optional(),
+});
 export const visibilityTypeSchema = z.enum(["PUBLIC", "PRIVATE"]);
 export const analysisStatusSchema = z.enum([
   "PENDING",
