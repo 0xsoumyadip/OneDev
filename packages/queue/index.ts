@@ -1,48 +1,91 @@
-import { PgBoss } from "pg-boss";
-import { JOB_NAMES } from "validation";
+import { PgBoss, type SendOptions } from "pg-boss";
+import { queueConfigs } from "./src/queueConfig";
+import {
+  JOB_NAMES,
+  jobPayloadSchemas,
+  type JobName,
+  type JobPayloads,
+} from "validation";
 
 let boss: PgBoss | null = null;
 let startPromise: Promise<PgBoss> | null = null;
+let started: boolean = false;
 
-export function startQueue(): Promise<PgBoss> {
-    if(startPromise) {
-        return startPromise;
+function getDatabaseUrl() {
+    const url = process.env.DATABASE_URL;
+    if(!url) {
+        throw new Error("DATABASE_URL IS NOT SET");
     }
 
-    boss = new PgBoss(process.env.DATABASE_URL!);
-
-    boss.on("error", (error) => {
-        console.error("Queue error: ", error);
-    });
-
-    startPromise = boss.start()
-    .then(() => boss!)
-    .catch((error) => {
-        boss = null;
-        startPromise = null;
-        throw error;
-    });
-
-    return startPromise;
+    return url;
 }
 
-export function getBoss(): PgBoss {
-    if(!boss || !startPromise){
-        throw new Error("Queue has not been initialized. Call startQueue() first.")
+export function startQueue(): Promise<PgBoss> {
+  if (startPromise) {
+    return startPromise;
+  }
+
+  const connectionString = getDatabaseUrl();
+  const instance = new PgBoss(connectionString);
+
+  instance.on("error", (error) => {
+    console.error("Queue error: ", error);
+  });
+
+  boss = instance;
+
+  startPromise = (async() => {
+    await instance.start();
+    for(const name of Object.values(JOB_NAMES)){
+        await instance.createQueue(name, queueConfigs[name]);
     }
 
-    return boss;
+    started = true;
+    return instance;
+  })().catch((error) => {
+    boss = null;
+    startPromise = null;
+    started = false;
+    throw error;
+  })
+
+  return startPromise;
+}
+
+export async function enqueue<K extends JobName>(
+  name: K,
+  payload: JobPayloads[K],
+  options?: SendOptions,
+): Promise<string> {
+
+  const validatePayload = jobPayloadSchemas[name].parse(payload);
+
+  const instance = await startQueue();
+  const jobId = await instance.send(name, validatePayload, options);
+
+  if(!jobId) {
+    throw new Error(`Job ${name} was not enqueued`)
+  }
+
+  return jobId;
+}
+export function getBoss(): PgBoss {
+  if (!boss || !startPromise) {
+    throw new Error("Queue has not been initialized. Call startQueue() first.");
+  }
+
+  return boss;
 }
 
 export async function stopQueue(): Promise<void> {
-    if(!boss || !startPromise){
-        return;
-    }
+  const instance = boss;
+  const start = startPromise;
+  if (!instance || !start) return;
 
-    const currentPromise = await startPromise;
+  boss = null;
+  startPromise = null;
+  started = false;
 
-    await currentPromise.stop();
-
-    boss = null;
-    startPromise = null;
+  await start;
+  await instance.stop();
 }
