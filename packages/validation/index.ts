@@ -1,4 +1,5 @@
 import { z } from "zod";
+export { ZodError } from "zod";
 
 // ---------------------------------------------------------------------------
 // Primitives
