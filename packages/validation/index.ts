@@ -360,21 +360,21 @@ export const jobPayloadSchemas = {
 
   [JOB_NAMES.INDEX_REPOSITORY]: z.object({
     repositoryId: uuidSchema,
-    commitSha: shaSchema.optional()
+    commitSha: shaSchema.optional(),
   }),
 
   [JOB_NAMES.ANALYZE_REPOSITORY]: z.object({
-    repositoryAnalysisId: uuidSchema
+    repositoryAnalysisId: uuidSchema,
   }),
 
   [JOB_NAMES.REVIEW_PULL_REQUEST]: z.object({
-    pullRequestReviewId: uuidSchema
+    pullRequestReviewId: uuidSchema,
   }),
 
   [JOB_NAMES.POST_GITHUB_REVIEW]: z.object({
-    pullRequestReviewId: uuidSchema
-  })
-}satisfies Record<JobName, z.ZodType>;
+    pullRequestReviewId: uuidSchema,
+  }),
+} satisfies Record<JobName, z.ZodType>;
 
 export type JobPayloads = {
   [K in JobName]: z.infer<(typeof jobPayloadSchemas)[K]>;

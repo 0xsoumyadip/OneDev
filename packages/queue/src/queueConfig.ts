@@ -1,7 +1,7 @@
-import { type JobName,  JOB_NAMES } from "validation";
 import type { Queue } from "pg-boss";
+import { JOB_NAMES, type JobName } from "validation";
 
-type QueueConfig = Omit<Queue, "name">
+type QueueConfig = Omit<Queue, "name">;
 
 export const queueConfigs: Record<JobName, QueueConfig> = {
   [JOB_NAMES.SYNC_INSTALLATION]: {
