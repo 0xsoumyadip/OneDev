@@ -15,6 +15,7 @@
       "dependencies": {
         "auth": "workspace:*",
         "express": "^5.3.0",
+        "queue": "workspace:*",
         "validation": "workspace:*",
       },
       "devDependencies": {
