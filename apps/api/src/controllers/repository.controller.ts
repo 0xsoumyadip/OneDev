@@ -59,7 +59,7 @@ export async function getRepository(
 
     return res.status(200).json({
       success: true,
-      message: "Repsitory found successfully",
+      message: "Repsitory fetched successfully",
       repo,
     });
   } catch (error) {
@@ -75,7 +75,7 @@ export async function indexRepository(
 ) {
   try {
     const { id } = idParamSchema.parse(req.params);
-    const parsed = indexRepositoryBodySchema.parse(req.body);
+    const parsed = indexRepositoryBodySchema.parse(req.body ?? {});
 
     const repo = await prisma.repository.findUnique({
       where: {
