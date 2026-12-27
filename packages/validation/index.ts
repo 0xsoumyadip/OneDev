@@ -362,6 +362,49 @@ export const updateReviewFindingSchema = reviewFindingInput
     path: ["endLine"],
   });
 
+const modelFindingSchema = z.strictObject({
+  severity: findingSeveritySchema,
+  category: nonEmptyString.max(100),
+  title: nonEmptyString.max(300),
+  description: z.string().max(5000).nullable(),
+  suggestion: z.string().max(5000).nullable(),
+  filePath: nonEmptyString.max(1000),
+  startLine: z.number().int().min(1).nullable(),
+  endLine: z.number().int().min(1).nullable(),
+  codeSnippet: z.string().max(20000).nullable(),
+});
+
+const modelFindingValidation = (data: {
+  findings: Array<{
+    startLine?: number | null;
+    endLine?: number | null;
+  }>;
+}) => data.findings.every(validateFindingLines);
+
+export const repositoryAnalysisOutputSchema = z
+  .object({
+    summary: z.string().min(1).max(5000),
+    score: z.number().min(0).max(100),
+    architectureJson: z.record(z.string(), z.json()),
+    findings: z.array(modelFindingSchema).max(100),
+  })
+  .refine(modelFindingValidation, {
+    message: "endLine must be greater than or equal to startLine",
+    path: ["findings"],
+  });
+
+export const pullRequestReviewOutputSchema = z
+  .object({
+    summary: z.string().min(1).max(5000),
+    score: z.number().min(0).max(100),
+    recommendation: reviewRecommendationSchema,
+    findings: z.array(modelFindingSchema).max(100),
+  })
+  .refine(modelFindingValidation, {
+    message: "endLine must be greater than or equal to startLine",
+    path: ["findings"],
+  });
+
 export const JOB_NAMES = {
   SYNC_INSTALLATION: "sync-installation",
   INDEX_REPOSITORY: "index-repository",

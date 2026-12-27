@@ -16,4 +16,5 @@ if (!connectionString) {
 const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
+export { Prisma } from "./generated/prisma/client";
 export default prisma;

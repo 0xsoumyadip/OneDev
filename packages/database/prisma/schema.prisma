@@ -235,6 +235,8 @@ model PullRequestReview {
   summary        String?
   score          Float?
   recommendation ReviewRecommendation?
+  githubReviewId String?
+  postedToGithubAt DateTime?
   startedAt      DateTime?
   completedAt    DateTime?
   createdAt      DateTime              @default(now())
