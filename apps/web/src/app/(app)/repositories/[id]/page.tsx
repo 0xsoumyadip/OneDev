@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
   BrainCircuit,
   ChevronRight,
@@ -10,9 +10,9 @@ import {
   FileCode2,
   GitBranch,
   GitPullRequest,
+  History,
   Loader2,
   RefreshCw,
-  Sparkles,
 } from "lucide-react";
 
 import {
@@ -24,6 +24,7 @@ import {
 } from "@/components/feedback";
 import { MetaGrid } from "@/components/meta-grid";
 import { PageHeader } from "@/components/page-header";
+import { RepositoryAnalysisChat } from "@/components/repository-analysis-chat";
 import { StatusBadge, VisibilityBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,11 +37,9 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { useAsyncResource } from "@/hooks/use-async-resource";
 import { usePoll } from "@/hooks/use-poll";
 import {
-  createRepositoryAnalysis,
   getErrorMessage,
   getRepository,
   indexRepository,
@@ -57,12 +56,10 @@ import { useToastStore } from "@/lib/store/toast-store";
 import { isActiveStatus } from "@/lib/types";
 
 const SHA_PATTERN = /^[0-9a-f]{7,64}$/i;
-const PROMPT_MAX_LENGTH = 5000;
 
 export default function RepositoryDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
-  const router = useRouter();
   const pushToast = useToastStore((state) => state.push);
 
   const repo = useAsyncResource(() => getRepository(id), [id]);
@@ -77,13 +74,6 @@ export default function RepositoryDetailPage() {
 
   const [indexSha, setIndexSha] = useState("");
   const [indexing, setIndexing] = useState(false);
-
-  const [analysisSha, setAnalysisSha] = useState("");
-  const [analysisPrompt, setAnalysisPrompt] = useState("");
-  const [analysisSubmitting, setAnalysisSubmitting] = useState(false);
-  const [analysisFormError, setAnalysisFormError] = useState<string | null>(
-    null,
-  );
 
   const hasActiveAnalysis =
     analyses.data?.some((analysis) => isActiveStatus(analysis.status)) ?? false;
@@ -125,50 +115,6 @@ export default function RepositoryDetailPage() {
     }
   }
 
-  async function handleCreateAnalysis(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const sha = analysisSha.trim();
-
-    if (sha && !SHA_PATTERN.test(sha)) {
-      setAnalysisFormError(
-        "Enter a commit SHA with 7–64 hexadecimal characters, or leave it blank.",
-      );
-      return;
-    }
-
-    const prompt = analysisPrompt.trim();
-    if (prompt.length > PROMPT_MAX_LENGTH) {
-      setAnalysisFormError(
-        `Prompt must be ${PROMPT_MAX_LENGTH} characters or fewer.`,
-      );
-      return;
-    }
-
-    setAnalysisFormError(null);
-    setAnalysisSubmitting(true);
-
-    try {
-      const result = await createRepositoryAnalysis(id, {
-        commitSha: sha || undefined,
-        prompt: prompt || undefined,
-      });
-      pushToast({
-        title: "Analysis queued",
-        description: "Opening the analysis so you can follow its progress.",
-        variant: "success",
-      });
-      router.push(`/analyses/${result.analysisId}`);
-    } catch (error) {
-      pushToast({
-        title: "Unable to queue analysis",
-        description: getErrorMessage(error),
-        variant: "error",
-      });
-    } finally {
-      setAnalysisSubmitting(false);
-    }
-  }
-
   if (repo.loading && !repo.data) {
     return (
       <div>
@@ -206,7 +152,6 @@ export default function RepositoryDetailPage() {
   const repository = repo.data;
   const analysisList = analyses.data ?? [];
   const prList = pullRequests.data ?? [];
-  const latestAnalysisSha = analysisList[0]?.commitSha;
 
   return (
     <div>
@@ -294,17 +239,17 @@ export default function RepositoryDetailPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
-        <Card>
+      <div className="grid gap-4 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] lg:items-start">
+        <Card className="order-2 lg:sticky lg:top-20 lg:order-1">
           <CardHeader className="flex-row items-start justify-between gap-3">
             <div className="space-y-1">
               <CardTitle>
-                <BrainCircuit className="size-4 text-primary" />
-                Analyses
+                <History className="size-4 text-primary" />
+                Analysis history
               </CardTitle>
               <CardDescription>
-                Architecture analysis runs for this repository, newest first.
-                Active jobs refresh automatically.
+                Past analysis runs for this repository, newest first. Select a
+                run to open its full report.
               </CardDescription>
             </div>
             {analysisList.length > 0 ? (
@@ -317,50 +262,44 @@ export default function RepositoryDetailPage() {
             ) : analysisList.length === 0 ? (
               <EmptyState
                 icon={BrainCircuit}
-                title="No analyses yet"
-                description="Queue an analysis with an optional custom prompt to generate an architecture overview, findings, or an answer to your question."
+                title="No analysis history yet"
+                description="Ask a question in the chat to queue your first run. Active and completed runs will appear here."
               />
             ) : (
-              <div className="divide-y divide-border/70">
+              <div className="max-h-[540px] divide-y divide-border/70 overflow-y-auto pr-1">
                 {analysisList.map((analysis) => (
                   <Link
                     key={analysis.id}
                     href={`/analyses/${analysis.id}`}
-                    className="group flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                    className="group block py-3 first:pt-0 last:pb-0"
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs text-zinc-200 group-hover:text-primary">
-                          {formatSha(analysis.commitSha, 10)}
-                        </span>
-                        <StatusBadge status={analysis.status} />
-                        {analysis.prompt ? (
-                          <Badge variant="outline" className="text-[10px]">
-                            Custom prompt
-                          </Badge>
-                        ) : null}
-                      </div>
-
-                      {analysis.summary ? (
-                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                          {analysis.summary}
-                        </p>
-                      ) : (
-                        <p className="mt-1.5 text-xs text-muted-foreground">
-                          Created {formatRelativeTime(analysis.createdAt)}
-                        </p>
-                      )}
-
-                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                        <span>Score {formatScore(analysis.score)}</span>
-                        <span>
-                          {analysis._count?.findings ?? 0} findings
-                        </span>
-                        <span>{formatRelativeTime(analysis.createdAt)}</span>
-                        {analysis.model ? <span>{analysis.model}</span> : null}
-                      </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-200 group-hover:text-primary">
+                        {analysis.prompt || "Repository architecture analysis"}
+                      </p>
+                      <StatusBadge status={analysis.status} />
                     </div>
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+
+                    {analysis.summary ? (
+                      <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+                        {analysis.summary}
+                      </p>
+                    ) : (
+                      <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                        {isActiveStatus(analysis.status)
+                          ? "Waiting for the worker to finish this run…"
+                          : "No summary was returned."}
+                      </p>
+                    )}
+
+                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+                      <span className="font-mono">
+                        {formatSha(analysis.commitSha, 10)}
+                      </span>
+                      <span>Score {formatScore(analysis.score)}</span>
+                      <span>{analysis._count?.findings ?? 0} findings</span>
+                      <span>{formatRelativeTime(analysis.createdAt)}</span>
+                    </div>
                   </Link>
                 ))}
               </div>
@@ -368,114 +307,13 @@ export default function RepositoryDetailPage() {
           </CardContent>
         </Card>
 
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <Sparkles className="size-4 text-primary" />
-                Queue repository analysis
-              </CardTitle>
-              <CardDescription>
-                Analyze the latest default branch commit, or a specific commit,
-                with optional custom instructions or a question for the model.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form
-                onSubmit={handleCreateAnalysis}
-                className="space-y-4"
-                noValidate
-              >
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="analysis-commit-sha">
-                      Commit SHA (optional)
-                    </Label>
-                    {latestAnalysisSha ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAnalysisSha(latestAnalysisSha);
-                          setAnalysisFormError(null);
-                        }}
-                        className="text-[11px] text-primary underline-offset-4 hover:underline"
-                      >
-                        Use last analyzed
-                      </button>
-                    ) : null}
-                  </div>
-                  <Input
-                    id="analysis-commit-sha"
-                    name="commitSha"
-                    value={analysisSha}
-                    onChange={(event) => {
-                      setAnalysisSha(event.target.value);
-                      if (analysisFormError) setAnalysisFormError(null);
-                    }}
-                    placeholder={`Default: latest commit on ${repository.defaultBranch}`}
-                    className="font-mono text-xs"
-                    maxLength={64}
-                    spellCheck={false}
-                    autoCapitalize="off"
-                    autoComplete="off"
-                    aria-invalid={analysisFormError ? true : undefined}
-                  />
-                  {analysisFormError ? (
-                    <p className="text-[11px] text-rose-300">
-                      {analysisFormError}
-                    </p>
-                  ) : (
-                    <p className="text-[11px] leading-relaxed text-muted-foreground">
-                      Leave blank to analyze the latest commit on{" "}
-                      {repository.defaultBranch}. Or enter 7–64 hexadecimal
-                      characters for a specific commit.
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="analysis-prompt">
-                    Task prompt (optional)
-                  </Label>
-                  <Textarea
-                    id="analysis-prompt"
-                    name="prompt"
-                    value={analysisPrompt}
-                    onChange={(event) =>
-                      setAnalysisPrompt(event.target.value)
-                    }
-                    placeholder="e.g. Focus on authentication boundaries, error handling, and unsafe database access. Flag risky retry logic."
-                    maxLength={PROMPT_MAX_LENGTH}
-                    className="min-h-28 resize-y text-xs leading-relaxed"
-                  />
-                  <div className="flex items-start justify-between gap-3 text-[11px] text-muted-foreground">
-                    <p className="leading-relaxed">
-                      Leave empty for the default architecture analysis. A custom
-                      prompt becomes the primary task; questions and descriptions
-                      are answered in the result, with score and findings as
-                      supporting details when relevant.
-                    </p>
-                    <span className="shrink-0 tabular-nums text-muted-foreground/70">
-                      {analysisPrompt.length}/{PROMPT_MAX_LENGTH}
-                    </span>
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  className="w-full"
-                  disabled={analysisSubmitting}
-                >
-                  {analysisSubmitting ? (
-                    <Loader2 className="animate-spin" />
-                  ) : (
-                    <Sparkles />
-                  )}
-                  {analysisSubmitting ? "Queueing…" : "Queue analysis"}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
+        <div className="order-1 space-y-4 lg:order-2">
+          <RepositoryAnalysisChat
+            repositoryId={repository.id}
+            repositoryName={repository.name}
+            defaultBranch={repository.defaultBranch}
+            onAnalysisQueued={() => void analyses.reload()}
+          />
 
           <Card>
             <CardHeader>

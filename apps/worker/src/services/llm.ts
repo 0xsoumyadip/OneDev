@@ -182,9 +182,16 @@ export async function generateJson<T>(
       }
 
       if (choice.finish_reason === "length") {
+        if (attempt < config.maxRetries) {
+          messages[0] = {
+            role: "system",
+            content: `${messages[0]?.content ?? ""} The previous attempt was cut off at the token limit. Return a shorter, complete JSON object: keep the answer concise, avoid repetition, leave architectureJson empty and findings empty unless the Task explicitly needs them.`,
+          };
+        }
+
         throw new LlmError(
           "Sarvam response was truncated because max_tokens was exhausted",
-          { retryable: false },
+          { retryable: true },
         );
       }
 

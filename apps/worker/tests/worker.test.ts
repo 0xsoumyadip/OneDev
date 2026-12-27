@@ -739,6 +739,60 @@ describe("analyzeRepository", () => {
     );
   });
 
+  it("retries with a concise instruction when Sarvam truncates the response", async () => {
+    await writeCache(REPOSITORY_ID, COMMIT_SHA);
+    prismaMock.repositoryAnalysis.findUnique.mockResolvedValue(analysisRecord);
+    prismaMock.repositoryAnalysis.update.mockResolvedValue({});
+    prismaMock.reviewFinding.deleteMany.mockResolvedValue({ count: 0 });
+    prismaMock.reviewFinding.createMany.mockResolvedValue({ count: 0 });
+
+    const previousMaxRetries = process.env.SARVAM_MAX_RETRIES;
+    process.env.SARVAM_MAX_RETRIES = "1";
+
+    const llmBodies: any[] = [];
+    installRoutes((url, init) => {
+      if (
+        url.origin === "https://sarvam.test" &&
+        url.pathname === "/v2/chat/completions" &&
+        init.method === "POST"
+      ) {
+        llmBodies.push(requestBody(init));
+        if (llmBodies.length === 1) {
+          return jsonResponse({
+            model: "sarvam-105b",
+            choices: [
+              {
+                finish_reason: "length",
+                message: { content: '{"summary":"partial' },
+              },
+            ],
+            usage: { prompt_tokens: 123, completion_tokens: 8192 },
+          });
+        }
+        return sarResponse(analysisOutput());
+      }
+
+      throw new Error(`Unexpected ${init.method} ${url.href}`);
+    });
+
+    try {
+      await analyzeRepository({ repositoryAnalysisId: ANALYSIS_ID });
+    } finally {
+      process.env.SARVAM_MAX_RETRIES = previousMaxRetries;
+    }
+
+    expect(llmBodies).toHaveLength(2);
+    expect(llmBodies[1].messages[0].content).toContain(
+      "shorter, complete JSON object",
+    );
+    const completedUpdate =
+      prismaMock.repositoryAnalysis.update.mock.calls.at(-1)?.[0];
+    expect(completedUpdate.data).toMatchObject({
+      status: "COMPLETED",
+      summary: analysisOutput().summary,
+    });
+  });
+
   it("skips an analysis that is already completed", async () => {
     prismaMock.repositoryAnalysis.findUnique.mockResolvedValue({
       ...analysisRecord,

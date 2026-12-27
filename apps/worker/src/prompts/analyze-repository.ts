@@ -40,6 +40,7 @@ export function buildAnalysisPrompt(input: AnalysisPromptInput): {
         "Return ONLY one valid JSON object matching the required schema.",
         "Base every claim strictly on the provided repository index. Do not invent files, dependencies, or behavior.",
         "Also fill `score`, `architectureJson`, and `findings` as best-effort companion data when relevant. Use an empty findings array or an empty architecture object when the Task does not call for them.",
+        "Keep the final JSON compact and complete: do not repeat the summary in architectureJson, keep architectureJson to a few key fields, and include at most 5 findings unless the Task explicitly asks for a broader audit.",
         "Findings must reference real file paths from the index and be concrete and actionable.",
         "Use 1-based line numbers only when reasonably confident; otherwise set line fields to null.",
         "Severity must be one of CRITICAL, HIGH, MEDIUM, LOW, INFO.",
@@ -55,6 +56,7 @@ export function buildAnalysisPrompt(input: AnalysisPromptInput): {
         "Severity must be one of CRITICAL, HIGH, MEDIUM, LOW, INFO.",
         "score is a 0-100 repository health score.",
         "architectureJson must be a JSON object describing components, modules, data flow, dependencies, entrypoints, and risks.",
+        "Keep the final JSON compact and complete: avoid repetition and include only the most important findings.",
       ].join(" ");
 
   const languageSummary = Object.entries(index.languages)

@@ -70,6 +70,7 @@ export function buildReviewPrompt(input: ReviewPromptInput): {
         "Return ONLY one valid JSON object matching the required schema.",
         "Review the provided diff against the repository context. Do not invent files or issues.",
         "Also fill `score`, `recommendation`, and `findings` as best-effort companion data when relevant. Use an empty findings array when the Task does not call for them.",
+        "Keep the final JSON compact and complete: avoid repetition and include at most 5 findings unless the Task explicitly asks for a broader review.",
         "Findings must reference file paths from the diff or repository context and 1-based line numbers in the new file version when available; otherwise set line fields to null.",
         "Severity must be one of CRITICAL, HIGH, MEDIUM, LOW, INFO.",
         "recommendation must be APPROVE, COMMENT, or REQUEST_CHANGES.",
@@ -85,6 +86,7 @@ export function buildReviewPrompt(input: ReviewPromptInput): {
         "Severity must be one of CRITICAL, HIGH, MEDIUM, LOW, INFO.",
         "recommendation must be APPROVE, COMMENT, or REQUEST_CHANGES.",
         "score is a 0-100 quality score for the pull request.",
+        "Keep the final JSON compact and complete: avoid repetition and include only the most important findings.",
       ].join(" ");
 
   const architectureContext = analysis
