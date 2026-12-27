@@ -184,6 +184,7 @@ model RepositoryAnalysis {
   repoId           String
   status           AnalysisStatus  @default(PENDING)
   commitSha        String
+  prompt           String?
   architectureJson Json?
   summary          String?
   score            Float?
@@ -232,6 +233,7 @@ model PullRequestReview {
   pullRequestId  String
   headSha        String
   status         ReviewStatus          @default(PENDING)
+  prompt         String?
   summary        String?
   score          Float?
   recommendation ReviewRecommendation?

@@ -137,6 +137,7 @@ export async function reviewPullRequest(
       analysis: latestAnalysis,
       maxInputChars: config.maxInputChars,
       maxDiffChars: config.maxDiffChars,
+      userPrompt: review.prompt,
     });
 
     const result = await generateJson({

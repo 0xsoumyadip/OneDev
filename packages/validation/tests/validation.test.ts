@@ -74,10 +74,22 @@ describe("request body schemas", () => {
     expect(createRepositoryAnalysisBodySchema.parse({ commitSha: SHA })).toEqual({
       commitSha: SHA,
     });
+    expect(
+      createRepositoryAnalysisBodySchema.parse({
+        commitSha: SHA,
+        prompt: "  Focus on security.  ",
+      }),
+    ).toEqual({ commitSha: SHA, prompt: "Focus on security." });
 
     expect(createRepositoryAnalysisBodySchema.safeParse({}).success).toBe(false);
     expect(
       createRepositoryAnalysisBodySchema.safeParse({ commitSha: "bad" }).success,
+    ).toBe(false);
+    expect(
+      createRepositoryAnalysisBodySchema.safeParse({
+        commitSha: SHA,
+        prompt: "   ",
+      }).success,
     ).toBe(false);
     expect(
       createRepositoryAnalysisBodySchema.safeParse({
@@ -92,9 +104,21 @@ describe("request body schemas", () => {
     expect(
       createPullRequestReviewBodySchema.parse({ headSha: SHA }),
     ).toEqual({ headSha: SHA });
+    expect(
+      createPullRequestReviewBodySchema.parse({
+        headSha: SHA,
+        prompt: "Check input validation.",
+      }),
+    ).toEqual({ headSha: SHA, prompt: "Check input validation." });
 
     expect(
       createPullRequestReviewBodySchema.safeParse({ headSha: "bad" }).success,
+    ).toBe(false);
+    expect(
+      createPullRequestReviewBodySchema.safeParse({
+        headSha: SHA,
+        prompt: "",
+      }).success,
     ).toBe(false);
     expect(
       createPullRequestReviewBodySchema.safeParse({ commitSha: SHA }).success,
@@ -381,6 +405,7 @@ describe("repository analysis schemas", () => {
       repoId: OTHER_UUID,
       status: "COMPLETED",
       commitSha: SHA,
+      prompt: "Focus on architecture",
       architectureJson: { version: 1 },
       summary: "Summary",
       score: 90,
@@ -522,6 +547,7 @@ describe("pull request review schemas", () => {
       pullRequestId: OTHER_UUID,
       headSha: SHA,
       status: "COMPLETED",
+      prompt: "Check validation",
       summary: "Looks good",
       score: 95,
       recommendation: "APPROVE",

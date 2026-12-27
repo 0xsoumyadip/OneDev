@@ -208,6 +208,7 @@ export async function createPullRequestReview(
       data: {
         pullRequestId: pullRequest.id,
         headSha,
+        prompt: parsed.prompt ?? null,
         status: "QUEUED",
       },
     });

@@ -19,6 +19,7 @@ const optionalNullableDate = dateSchema.nullable().optional();
 const optionalNullableInt = (min = 0) =>
   z.number().int().min(min).nullable().optional();
 const optionalNullableScore = z.number().min(0).max(100).nullable().optional();
+const optionalPromptSchema = z.string().trim().min(1).max(5000);
 
 // ---------------------------------------------------------------------------
 // Enums (mirror schema.prisma)
@@ -32,9 +33,11 @@ export const indexRepositoryBodySchema = z.strictObject({
 });
 export const createRepositoryAnalysisBodySchema = z.strictObject({
   commitSha: shaSchema,
+  prompt: optionalPromptSchema.optional(),
 });
 export const createPullRequestReviewBodySchema = z.strictObject({
   headSha: shaSchema.optional(),
+  prompt: optionalPromptSchema.optional(),
 });
 export const visibilityTypeSchema = z.enum(["PUBLIC", "PRIVATE"]);
 export const analysisStatusSchema = z.enum([
@@ -183,6 +186,7 @@ const repositoryAnalysisInput = z.object({
   repoId: uuidSchema,
   status: analysisStatusSchema.default("PENDING").optional(),
   commitSha: shaSchema,
+  prompt: z.string().max(5000).nullable().optional(),
   architectureJson: z.json().nullable().optional(),
   summary: optionalNullableString(),
   score: optionalNullableScore,
@@ -201,6 +205,7 @@ export const repositoryAnalysisSchema = z.object({
   repoId: uuidSchema,
   status: analysisStatusSchema,
   commitSha: shaSchema,
+  prompt: z.string().max(5000).nullable(),
   architectureJson: z.json().nullable(),
   summary: z.string().max(5000).nullable(),
   score: z.number().min(0).max(100).nullable(),
@@ -260,6 +265,7 @@ const pullRequestReviewInput = z.object({
   pullRequestId: uuidSchema,
   headSha: shaSchema,
   status: reviewStatusSchema.default("PENDING").optional(),
+  prompt: z.string().max(5000).nullable().optional(),
   summary: optionalNullableString(),
   score: optionalNullableScore,
   recommendation: reviewRecommendationSchema.nullable().optional(),
@@ -272,6 +278,7 @@ export const pullRequestReviewSchema = z.object({
   pullRequestId: uuidSchema,
   headSha: shaSchema,
   status: reviewStatusSchema,
+  prompt: z.string().max(5000).nullable(),
   summary: z.string().max(5000).nullable(),
   score: z.number().min(0).max(100).nullable(),
   recommendation: reviewRecommendationSchema.nullable(),

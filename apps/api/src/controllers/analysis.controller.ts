@@ -28,6 +28,7 @@ export async function listRepositoryAnalysis(req: Request, res: Response, next: 
                 id: true,
                 status: true,
                 commitSha: true,
+                prompt: true,
                 summary: true,
                 score: true,
                 model: true,
@@ -53,7 +54,7 @@ export async function listRepositoryAnalysis(req: Request, res: Response, next: 
 export async function createRepositoryAnalysis(req: Request, res: Response, next: NextFunction) {
     try {
         const { id } = idParamSchema.parse(req.params);
-        const { commitSha } = createRepositoryAnalysisBodySchema.parse(req.body ?? {});
+        const { commitSha, prompt } = createRepositoryAnalysisBodySchema.parse(req.body ?? {});
 
         const repo = await prisma.repository.findUnique({
             where: {
@@ -96,6 +97,7 @@ export async function createRepositoryAnalysis(req: Request, res: Response, next
                 userId: req.user.id,
                 repoId: repo.id,
                 commitSha,
+                prompt: prompt ?? null,
                 status: "QUEUED"
             }
         });

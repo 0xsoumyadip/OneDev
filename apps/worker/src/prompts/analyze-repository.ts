@@ -3,6 +3,13 @@ import { truncateText } from "../utils/text";
 
 export const ANALYSIS_PROMPT_VERSION = "repository-analysis-v1";
 
+export const DEFAULT_ANALYSIS_TASK = [
+  "1. Summarize the repository architecture in summary.",
+  "2. Give an overall health score from 0 to 100.",
+  "3. Fill architectureJson with a structured overview (components, modules, data flow, dependencies, entrypoints, risks).",
+  "4. List concrete findings (bugs, security issues, maintainability or architectural risks) with file paths and line ranges where possible.",
+].join("\n");
+
 export interface AnalysisPromptRepository {
   name: string;
   url: string;
@@ -14,6 +21,7 @@ export interface AnalysisPromptInput {
   repository: AnalysisPromptRepository;
   index: RepositoryIndex;
   maxInputChars: number;
+  userPrompt?: string | null;
 }
 
 export function buildAnalysisPrompt(input: AnalysisPromptInput): {
@@ -21,6 +29,7 @@ export function buildAnalysisPrompt(input: AnalysisPromptInput): {
   prompt: string;
 } {
   const { repository, index, maxInputChars } = input;
+  const taskText = input.userPrompt?.trim() || DEFAULT_ANALYSIS_TASK;
   const system = [
     "You are a senior software architect performing a repository architecture and code quality analysis.",
     "Return ONLY one valid JSON object matching the required schema.",
@@ -37,7 +46,10 @@ export function buildAnalysisPrompt(input: AnalysisPromptInput): {
     .map(([language, count]) => `${language}: ${count}`)
     .join(", ");
 
-  const contextBudget = Math.max(4000, maxInputChars - 3000);
+  const contextBudget = Math.max(
+    2000,
+    maxInputChars - 3500 - taskText.length,
+  );
   const treeBudget = Math.floor(contextBudget * 0.25);
   const manifestBudget = Math.floor(contextBudget * 0.3);
   const excerptBudget = Math.max(0, contextBudget - treeBudget - manifestBudget);
@@ -67,6 +79,9 @@ export function buildAnalysisPrompt(input: AnalysisPromptInput): {
   const prompt = [
     "Analyze this repository snapshot and return the required JSON object.",
     "",
+    "Task:",
+    taskText,
+    "",
     "Repository metadata:",
     `- Name: ${repository.name}`,
     `- URL: ${repository.url}`,
@@ -84,12 +99,6 @@ export function buildAnalysisPrompt(input: AnalysisPromptInput): {
     "",
     "Selected source excerpts:",
     excerptText || "(no source files found)",
-    "",
-    "Task:",
-    "1. Summarize the repository architecture in summary.",
-    "2. Give an overall health score from 0 to 100.",
-    "3. Fill architectureJson with a structured overview (components, modules, data flow, dependencies, entrypoints, risks).",
-    "4. List concrete findings (bugs, security issues, maintainability or architectural risks) with file paths and line ranges where possible.",
   ].join("\n");
 
   return {

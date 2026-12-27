@@ -76,6 +76,7 @@ export async function analyzeRepository(
       },
       index,
       maxInputChars: config.maxInputChars,
+      userPrompt: analysis.prompt,
     });
 
     const result = await generateJson({

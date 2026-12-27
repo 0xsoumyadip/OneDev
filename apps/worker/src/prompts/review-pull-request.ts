@@ -3,6 +3,13 @@ import { truncateText } from "../utils/text";
 
 export const REVIEW_PROMPT_VERSION = "pull-request-review-v1";
 
+export const DEFAULT_REVIEW_TASK = [
+  "1. Summarize the change and its quality in summary.",
+  "2. Give a score from 0 to 100.",
+  "3. Choose recommendation APPROVE, COMMENT, or REQUEST_CHANGES.",
+  "4. List concrete findings about the changed code, referencing file paths and new-file line numbers where possible.",
+].join("\n");
+
 export interface ReviewPromptPullRequest {
   number: number;
   title: string;
@@ -35,6 +42,7 @@ export interface ReviewPromptInput {
   analysis: ReviewPromptAnalysis | null;
   maxInputChars: number;
   maxDiffChars: number;
+  userPrompt?: string | null;
 }
 
 export function buildReviewPrompt(input: ReviewPromptInput): {
@@ -50,6 +58,7 @@ export function buildReviewPrompt(input: ReviewPromptInput): {
     maxInputChars,
     maxDiffChars,
   } = input;
+  const taskText = input.userPrompt?.trim() || DEFAULT_REVIEW_TASK;
 
   const system = [
     "You are a senior software engineer reviewing a pull request.",
@@ -78,7 +87,10 @@ export function buildReviewPrompt(input: ReviewPromptInput): {
       )
     : "(no previous repository analysis available)";
 
-  const contextBudget = Math.max(4000, maxInputChars - 3500);
+  const contextBudget = Math.max(
+    2000,
+    maxInputChars - 3500 - taskText.length,
+  );
   const diffText = truncateText(diff, Math.min(maxDiffChars, contextBudget));
   const remaining = Math.max(0, contextBudget - diffText.length);
   const analysisBudget = Math.min(12_000, Math.floor(remaining * 0.2));
@@ -121,6 +133,9 @@ export function buildReviewPrompt(input: ReviewPromptInput): {
   const prompt = [
     "Review this pull request and return the required JSON object.",
     "",
+    "Task:",
+    taskText,
+    "",
     "Pull request:",
     `- Repository: ${repository.name} (${repository.url})`,
     `- Default branch: ${repository.defaultBranch}`,
@@ -147,12 +162,6 @@ export function buildReviewPrompt(input: ReviewPromptInput): {
     "",
     "Pull request diff:",
     diffText || "(diff is empty)",
-    "",
-    "Task:",
-    "1. Summarize the change and its quality in summary.",
-    "2. Give a score from 0 to 100.",
-    "3. Choose recommendation APPROVE, COMMENT, or REQUEST_CHANGES.",
-    "4. List concrete findings about the changed code, referencing file paths and new-file line numbers where possible.",
   ].join("\n");
 
   return {

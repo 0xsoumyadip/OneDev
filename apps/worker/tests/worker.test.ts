@@ -445,6 +445,26 @@ describe("pure worker utilities", () => {
     expect(analysisPrompt.system).toContain("Return ONLY one valid JSON");
     expect(analysisPrompt.prompt.length).toBeLessThanOrEqual(1200);
     expect(analysisPrompt.prompt).toContain("src/index.ts");
+    expect(analysisPrompt.prompt).toContain("List concrete findings");
+
+    const customAnalysisPrompt = buildAnalysisPrompt({
+      repository: {
+        name: "repo",
+        url: "https://github.com/owner/repo",
+        defaultBranch: "main",
+        language: "TypeScript",
+      },
+      index,
+      maxInputChars: 1200,
+      userPrompt: "Focus only on authentication security.",
+    });
+
+    expect(customAnalysisPrompt.prompt).toContain(
+      "Focus only on authentication security.",
+    );
+    expect(customAnalysisPrompt.prompt).not.toContain(
+      "List concrete findings",
+    );
 
     const reviewPrompt = buildReviewPrompt({
       pullRequest: {
@@ -477,6 +497,39 @@ describe("pure worker utilities", () => {
     expect(reviewPrompt.prompt.length).toBeLessThanOrEqual(1600);
     expect(reviewPrompt.prompt).toContain("Add validation");
     expect(reviewPrompt.prompt).toContain("+const x = 1;");
+    expect(reviewPrompt.prompt).toContain("List concrete findings");
+
+    const customReviewPrompt = buildReviewPrompt({
+      pullRequest: {
+        number: 7,
+        title: "Add validation",
+        description: null,
+        sourceBranch: "feature/validation",
+        baseSha: BASE_SHA,
+        headSha: PR_HEAD_SHA,
+        state: "OPEN",
+        url: "https://github.com/owner/repo/pull/7",
+      },
+      repository: {
+        name: "repo",
+        url: "https://github.com/owner/repo",
+        defaultBranch: "main",
+        language: "TypeScript",
+      },
+      diff: "+const x = 1;",
+      index,
+      analysis: null,
+      maxInputChars: 1600,
+      maxDiffChars: 500,
+      userPrompt: "Focus on missing input validation.",
+    });
+
+    expect(customReviewPrompt.prompt).toContain(
+      "Focus on missing input validation.",
+    );
+    expect(customReviewPrompt.prompt).not.toContain(
+      "List concrete findings",
+    );
   });
 });
 
@@ -597,6 +650,7 @@ describe("analyzeRepository", () => {
     id: ANALYSIS_ID,
     status: "QUEUED",
     commitSha: COMMIT_SHA,
+    prompt: "Focus on authorization checks",
     repository: {
       id: REPOSITORY_ID,
       name: "repo",
@@ -670,6 +724,9 @@ describe("analyzeRepository", () => {
     });
     expect(llmRequestBody.model).toBe("sarvam-105b");
     expect(llmRequestBody.response_format.type).toBe("json_schema");
+    expect(llmRequestBody.messages[1].content).toContain(
+      "Focus on authorization checks",
+    );
   });
 
   it("skips an analysis that is already completed", async () => {
@@ -727,6 +784,7 @@ describe("reviewPullRequest", () => {
     id: REVIEW_ID,
     status: "QUEUED",
     headSha: PR_HEAD_SHA,
+    prompt: "Focus on request validation",
     pullRequest: {
       id: "88888888-8888-4888-8888-888888888888",
       repoId: REPOSITORY_ID,
@@ -813,6 +871,7 @@ describe("reviewPullRequest", () => {
     });
     expect(llmPrompt).toContain("+const x = req.body;");
     expect(llmPrompt).toContain("Layered app");
+    expect(llmPrompt).toContain("Focus on request validation");
 
     expect(prismaMock.reviewFinding.deleteMany).toHaveBeenCalledWith({
       where: { pullRequestReviewId: REVIEW_ID },

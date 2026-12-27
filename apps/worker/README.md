@@ -14,6 +14,13 @@ Background job processor for OneDev. Consumes pg-boss jobs enqueued by the API a
 
 Job payloads contain only IDs/refs. Handlers reload authoritative state from Postgres before doing work, and status updates are retry-safe.
 
+## User prompts
+
+- `POST /api/v1/repositories/:id/analyses` accepts an optional `prompt` (1–5000 chars) alongside `commitSha`.
+- `POST /api/v1/pull-requests/:id/reviews` accepts an optional `prompt` alongside optional `headSha`.
+- Prompts are stored on `RepositoryAnalysis.prompt` / `PullRequestReview.prompt`.
+- The worker uses the stored prompt as the task instruction and appends repository/PR context; if omitted it falls back to a default task.
+
 ## Setup
 
 Copy `.env.example` to `.env` and fill in:

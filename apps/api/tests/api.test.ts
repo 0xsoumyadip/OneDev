@@ -642,11 +642,46 @@ describe("repository analyses", () => {
         userId: TEST_USER_ID,
         repoId: RESOURCE_ID,
         commitSha: SHA,
+        prompt: null,
         status: "QUEUED",
       },
     });
     expect(enqueueMock).toHaveBeenCalledWith(JOB_NAMES.ANALYZE_REPOSITORY, {
       repositoryAnalysisId: SECONDARY_ID,
+    });
+  });
+
+  it("stores a user prompt when creating an analysis", async () => {
+    const analysis = {
+      id: SECONDARY_ID,
+      userId: TEST_USER_ID,
+      repoId: RESOURCE_ID,
+      commitSha: SHA,
+      prompt: "Focus on authentication",
+      status: "QUEUED",
+    };
+    prismaMock.repository.findUnique.mockResolvedValue({ id: RESOURCE_ID });
+    prismaMock.repositoryAnalysis.findUnique.mockResolvedValue(null);
+    prismaMock.repositoryAnalysis.create.mockResolvedValue(analysis);
+
+    const response = await request(
+      "POST",
+      `/api/v1/repositories/${RESOURCE_ID}/analyses`,
+      {
+        userId: TEST_USER_ID,
+        body: { commitSha: SHA, prompt: "Focus on authentication" },
+      },
+    );
+
+    expect(response.status).toBe(202);
+    expect(prismaMock.repositoryAnalysis.create).toHaveBeenCalledWith({
+      data: {
+        userId: TEST_USER_ID,
+        repoId: RESOURCE_ID,
+        commitSha: SHA,
+        prompt: "Focus on authentication",
+        status: "QUEUED",
+      },
     });
   });
 
@@ -1030,11 +1065,46 @@ describe("pull requests", () => {
       data: {
         pullRequestId: RESOURCE_ID,
         headSha: SHA,
+        prompt: null,
         status: "QUEUED",
       },
     });
     expect(enqueueMock).toHaveBeenCalledWith(JOB_NAMES.REVIEW_PULL_REQUEST, {
       pullRequestReviewId: SECONDARY_ID,
+    });
+  });
+
+  it("stores a user prompt when creating a review", async () => {
+    prismaMock.pullRequest.findFirst.mockResolvedValue({
+      id: RESOURCE_ID,
+      headSha: SHA,
+    });
+    prismaMock.pullRequestReview.findUnique.mockResolvedValue(null);
+    prismaMock.pullRequestReview.create.mockResolvedValue({
+      id: SECONDARY_ID,
+      pullRequestId: RESOURCE_ID,
+      headSha: SHA,
+      prompt: "Check input validation",
+      status: "QUEUED",
+    });
+
+    const response = await request(
+      "POST",
+      `/api/v1/pull-requests/${RESOURCE_ID}/reviews`,
+      {
+        userId: TEST_USER_ID,
+        body: { prompt: "Check input validation" },
+      },
+    );
+
+    expect(response.status).toBe(202);
+    expect(prismaMock.pullRequestReview.create).toHaveBeenCalledWith({
+      data: {
+        pullRequestId: RESOURCE_ID,
+        headSha: SHA,
+        prompt: "Check input validation",
+        status: "QUEUED",
+      },
     });
   });
 
@@ -1077,6 +1147,7 @@ describe("pull requests", () => {
       data: {
         pullRequestId: RESOURCE_ID,
         headSha: SECONDARY_SHA,
+        prompt: null,
         status: "QUEUED",
       },
     });
