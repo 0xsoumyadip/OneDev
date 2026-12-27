@@ -1,7 +1,7 @@
 import prisma from "database";
 import type { Request, Response, NextFunction } from "express";
 import { enqueue } from "queue";
-import { createRepositoryAnalysisBodySchema, idParamSchema, indexRepositoryBodySchema, JOB_NAMES } from "validation";
+import { createRepositoryAnalysisBodySchema, idParamSchema, JOB_NAMES } from "validation";
 
 export async function listRepositoryAnalysis(req: Request, res: Response, next: NextFunction) {
     try {
@@ -21,8 +21,8 @@ export async function listRepositoryAnalysis(req: Request, res: Response, next: 
             })
         }
 
-        const analysis = await prisma.repositoryAnalysis.findMany({
-            where: { id: repo.id },
+        const analyses = await prisma.repositoryAnalysis.findMany({
+            where: { repoId: repo.id },
             orderBy: { createdAt: "desc" },
             select: {
                 id: true,
@@ -42,7 +42,7 @@ export async function listRepositoryAnalysis(req: Request, res: Response, next: 
 
         return res.status(200).json({
             success: true,
-            analysis
+            analyses
         });
     } catch (error) {
         console.error("Repository analysis error: ", error);
@@ -53,7 +53,7 @@ export async function listRepositoryAnalysis(req: Request, res: Response, next: 
 export async function createRepositoryAnalysis(req: Request, res: Response, next: NextFunction) {
     try {
         const { id } = idParamSchema.parse(req.params);
-        const { commitSha } = createRepositoryAnalysisBodySchema.parse(req.body);
+        const { commitSha } = createRepositoryAnalysisBodySchema.parse(req.body ?? {});
 
         const repo = await prisma.repository.findUnique({
             where: {
@@ -100,22 +100,18 @@ export async function createRepositoryAnalysis(req: Request, res: Response, next
             }
         });
 
-        const jobId = await enqueue(JOB_NAMES.ANALYZE_REPOSITORY, {
-            repositoryAnalysisId: analysis.id
-        });
-
-        if(!jobId) {
+        let jobId: string;
+        try {
+            jobId = await enqueue(JOB_NAMES.ANALYZE_REPOSITORY, {
+                repositoryAnalysisId: analysis.id
+            });
+        } catch (error) {
             await prisma.repositoryAnalysis.update({
                 where: { id: analysis.id },
                 data: { status: "FAILED" }
             });
 
-            return res.status(400).json({
-                success: false,
-                message: "Repository analysis failed",
-                analysisId: analysis.id,
-                status: "FAILED"
-            })
+            throw error;
         }
 
         return res.status(202).json({
@@ -142,7 +138,7 @@ export async function getAnalysis(req: Request, res: Response, next: NextFunctio
             },
             include: {
                 findings: {
-                    orderBy: { createdAt: "desc" }
+                    orderBy: { createdAt: "asc" }
                 },
                 repository: {
                     select: {

@@ -14,7 +14,7 @@ export async function authentication(
     if (!session) {
       res.status(401).json({
         success: false,
-        error: "UNAUTHORIZED ACCESS!!",
+        message: "Unauthorized",
       });
       return;
     }

@@ -20,7 +20,7 @@ export async function listRepositories(
         userId,
       },
       orderBy: {
-        createdAt: "desc",
+        updatedAt: "desc",
       },
     });
 
@@ -59,8 +59,8 @@ export async function getRepository(
 
     return res.status(200).json({
       success: true,
-      message: "Repsitory fetched successfully",
-      repo,
+      message: "Repository fetched successfully",
+      repository: repo,
     });
   } catch (error) {
     console.error("Get repository error: ", error);

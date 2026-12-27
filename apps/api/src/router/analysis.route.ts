@@ -4,6 +4,6 @@ import { getAnalysis } from "../controllers/analysis.controller";
 
 const router = Router();
 
-router.get("/analysis/:id", authentication, getAnalysis);
+router.get("/:id", authentication, getAnalysis);
 
 export default router;

@@ -33,6 +33,9 @@ export const indexRepositoryBodySchema = z.strictObject({
 export const createRepositoryAnalysisBodySchema = z.strictObject({
   commitSha: shaSchema,
 });
+export const createPullRequestReviewBodySchema = z.strictObject({
+  headSha: shaSchema.optional(),
+});
 export const visibilityTypeSchema = z.enum(["PUBLIC", "PRIVATE"]);
 export const analysisStatusSchema = z.enum([
   "PENDING",

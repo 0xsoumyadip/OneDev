@@ -4,7 +4,7 @@ import { listInstallations, syncInstallation } from "../controllers/installation
 
 const router = Router();
 
-router.get("/installation", authentication, listInstallations);
-router.post("/installation/:id/sync", authentication, syncInstallation);
+router.get("/", authentication, listInstallations);
+router.post("/:id/sync", authentication, syncInstallation);
 
 export default router;
