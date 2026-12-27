@@ -185,10 +185,14 @@ function githubHeaders(token: string): Record<string, string> {
   };
 }
 
-async function githubAppGet(path: string, config: GithubAppConfig) {
-  const response = await fetch(`${config.apiBaseUrl}${path}`, {
-    method: "GET",
-    headers: githubHeaders(createGithubAppJwt(config)),
+async function githubApiJson(
+  url: string,
+  headers: Record<string, string>,
+  init: RequestInit = {},
+): Promise<unknown> {
+  const response = await fetch(url, {
+    ...init,
+    headers,
     signal: AbortSignal.timeout(30_000),
   });
   const text = await response.text();
@@ -204,6 +208,103 @@ async function githubAppGet(path: string, config: GithubAppConfig) {
   } catch {
     throw new Error("GitHub API returned invalid JSON");
   }
+}
+
+async function githubAppGet(path: string, config: GithubAppConfig) {
+  return githubApiJson(
+    `${config.apiBaseUrl}${path}`,
+    githubHeaders(createGithubAppJwt(config)),
+  );
+}
+
+async function fetchGithubInstallationToken(
+  installationId: string,
+  config: GithubAppConfig,
+): Promise<string> {
+  const data = (await githubApiJson(
+    `${config.apiBaseUrl}/app/installations/${encodeURIComponent(
+      installationId,
+    )}/access_tokens`,
+    githubHeaders(createGithubAppJwt(config)),
+    { method: "POST" },
+  )) as { token?: unknown };
+
+  if (typeof data?.token !== "string" || data.token.length === 0) {
+    throw new Error("GitHub installation token response did not include a token");
+  }
+
+  return data.token;
+}
+
+export function parseGithubRepositoryUrl(repositoryUrl: string): {
+  owner: string;
+  repo: string;
+} {
+  let url: URL;
+
+  try {
+    url = new URL(repositoryUrl);
+  } catch {
+    throw new Error("Invalid GitHub repository URL");
+  }
+
+  if (url.hostname.toLowerCase() !== "github.com") {
+    throw new Error(`Unsupported GitHub repository host: ${url.hostname}`);
+  }
+
+  const segments = url.pathname
+    .replace(/^\/+|\/+$/g, "")
+    .split("/")
+    .filter(Boolean);
+
+  if (segments.length < 2) {
+    throw new Error("Invalid GitHub repository URL");
+  }
+
+  const owner = decodeURIComponent(segments[0]!);
+  const repo = decodeURIComponent(segments[1]!).replace(/\.git$/i, "");
+
+  if (!owner || !repo) {
+    throw new Error("Invalid GitHub repository URL");
+  }
+
+  return { owner, repo };
+}
+
+export async function fetchRepositoryDefaultBranchHeadSha(options: {
+  installationId: string;
+  repositoryUrl: string;
+  branch: string;
+}): Promise<string> {
+  const config = getGithubAppConfig();
+  const token = await fetchGithubInstallationToken(
+    options.installationId,
+    config,
+  );
+  const { owner, repo } = parseGithubRepositoryUrl(options.repositoryUrl);
+  const query = new URLSearchParams({
+    sha: options.branch,
+    per_page: "1",
+  });
+  const data = (await githubApiJson(
+    `${config.apiBaseUrl}/repos/${encodeURIComponent(
+      owner,
+    )}/${encodeURIComponent(repo)}/commits?${query.toString()}`,
+    githubHeaders(token),
+  )) as Array<{ sha?: unknown }>;
+
+  const commitSha = Array.isArray(data) ? data[0]?.sha : undefined;
+
+  if (
+    typeof commitSha !== "string" ||
+    !/^[0-9a-f]{7,64}$/i.test(commitSha)
+  ) {
+    throw new Error(
+      "GitHub commits response did not include a valid commit SHA",
+    );
+  }
+
+  return commitSha;
 }
 
 async function fetchGithubAppSlug(config: GithubAppConfig): Promise<string> {

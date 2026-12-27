@@ -29,17 +29,33 @@ export function buildAnalysisPrompt(input: AnalysisPromptInput): {
   prompt: string;
 } {
   const { repository, index, maxInputChars } = input;
-  const taskText = input.userPrompt?.trim() || DEFAULT_ANALYSIS_TASK;
-  const system = [
-    "You are a senior software architect performing a repository architecture and code quality analysis.",
-    "Return ONLY one valid JSON object matching the required schema.",
-    "Base every claim strictly on the provided repository index. Do not invent files, dependencies, or behavior.",
-    "Findings must reference real file paths from the index and be concrete and actionable.",
-    "Use 1-based line numbers only when reasonably confident; otherwise set line fields to null.",
-    "Severity must be one of CRITICAL, HIGH, MEDIUM, LOW, INFO.",
-    "score is a 0-100 repository health score.",
-    "architectureJson must be a JSON object describing components, modules, data flow, dependencies, entrypoints, and risks.",
-  ].join(" ");
+  const customTask = input.userPrompt?.trim() || null;
+  const taskText = customTask ?? DEFAULT_ANALYSIS_TASK;
+  const system = customTask
+    ? [
+        "You are a senior software architect answering a user's request about a repository snapshot.",
+        "The user's Task is the primary objective. Answer it directly and completely.",
+        "If the Task asks a question or requests a description, explanation, or recommendation, put the full answer in the `summary` field. Markdown formatting is allowed.",
+        "Never return placeholder text such as '...' or an empty summary; always provide a complete, specific answer.",
+        "Return ONLY one valid JSON object matching the required schema.",
+        "Base every claim strictly on the provided repository index. Do not invent files, dependencies, or behavior.",
+        "Also fill `score`, `architectureJson`, and `findings` as best-effort companion data when relevant. Use an empty findings array or an empty architecture object when the Task does not call for them.",
+        "Findings must reference real file paths from the index and be concrete and actionable.",
+        "Use 1-based line numbers only when reasonably confident; otherwise set line fields to null.",
+        "Severity must be one of CRITICAL, HIGH, MEDIUM, LOW, INFO.",
+        "score is a 0-100 repository health score.",
+      ].join(" ")
+    : [
+        "You are a senior software architect performing a repository architecture and code quality analysis.",
+        "Never return placeholder text such as '...' or an empty summary.",
+        "Return ONLY one valid JSON object matching the required schema.",
+        "Base every claim strictly on the provided repository index. Do not invent files, dependencies, or behavior.",
+        "Findings must reference real file paths from the index and be concrete and actionable.",
+        "Use 1-based line numbers only when reasonably confident; otherwise set line fields to null.",
+        "Severity must be one of CRITICAL, HIGH, MEDIUM, LOW, INFO.",
+        "score is a 0-100 repository health score.",
+        "architectureJson must be a JSON object describing components, modules, data flow, dependencies, entrypoints, and risks.",
+      ].join(" ");
 
   const languageSummary = Object.entries(index.languages)
     .sort((a, b) => b[1] - a[1])
@@ -77,10 +93,18 @@ export function buildAnalysisPrompt(input: AnalysisPromptInput): {
   );
 
   const prompt = [
-    "Analyze this repository snapshot and return the required JSON object.",
+    customTask
+      ? "Analyze this repository snapshot and answer the Task in the required JSON object."
+      : "Analyze this repository snapshot and return the required JSON object.",
     "",
     "Task:",
     taskText,
+    ...(customTask
+      ? [
+          "",
+          "Answer the Task directly in the `summary` field; use the other JSON fields as supporting detail.",
+        ]
+      : []),
     "",
     "Repository metadata:",
     `- Name: ${repository.name}`,

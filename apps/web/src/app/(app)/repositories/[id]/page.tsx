@@ -40,7 +40,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAsyncResource } from "@/hooks/use-async-resource";
 import { usePoll } from "@/hooks/use-poll";
 import {
-  ApiError,
   createRepositoryAnalysis,
   getErrorMessage,
   getRepository,
@@ -130,9 +129,9 @@ export default function RepositoryDetailPage() {
     event.preventDefault();
     const sha = analysisSha.trim();
 
-    if (!SHA_PATTERN.test(sha)) {
+    if (sha && !SHA_PATTERN.test(sha)) {
       setAnalysisFormError(
-        "Enter a commit SHA with 7–64 hexadecimal characters.",
+        "Enter a commit SHA with 7–64 hexadecimal characters, or leave it blank.",
       );
       return;
     }
@@ -150,7 +149,7 @@ export default function RepositoryDetailPage() {
 
     try {
       const result = await createRepositoryAnalysis(id, {
-        commitSha: sha,
+        commitSha: sha || undefined,
         prompt: prompt || undefined,
       });
       pushToast({
@@ -160,24 +159,11 @@ export default function RepositoryDetailPage() {
       });
       router.push(`/analyses/${result.analysisId}`);
     } catch (error) {
-      if (
-        error instanceof ApiError &&
-        error.status === 409 &&
-        typeof error.body?.analysisId === "string"
-      ) {
-        pushToast({
-          title: "Analysis already exists",
-          description: "Opening the existing analysis for this commit.",
-          variant: "default",
-        });
-        router.push(`/analyses/${error.body.analysisId}`);
-      } else {
-        pushToast({
-          title: "Unable to queue analysis",
-          description: getErrorMessage(error),
-          variant: "error",
-        });
-      }
+      pushToast({
+        title: "Unable to queue analysis",
+        description: getErrorMessage(error),
+        variant: "error",
+      });
     } finally {
       setAnalysisSubmitting(false);
     }
@@ -332,7 +318,7 @@ export default function RepositoryDetailPage() {
               <EmptyState
                 icon={BrainCircuit}
                 title="No analyses yet"
-                description="Queue an analysis with a commit SHA to generate an architecture overview and findings."
+                description="Queue an analysis with an optional custom prompt to generate an architecture overview, findings, or an answer to your question."
               />
             ) : (
               <div className="divide-y divide-border/70">
@@ -390,8 +376,8 @@ export default function RepositoryDetailPage() {
                 Queue repository analysis
               </CardTitle>
               <CardDescription>
-                Analyze a specific commit with optional custom instructions for
-                the model.
+                Analyze the latest default branch commit, or a specific commit,
+                with optional custom instructions or a question for the model.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -402,7 +388,9 @@ export default function RepositoryDetailPage() {
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="analysis-commit-sha">Commit SHA</Label>
+                    <Label htmlFor="analysis-commit-sha">
+                      Commit SHA (optional)
+                    </Label>
                     {latestAnalysisSha ? (
                       <button
                         type="button"
@@ -424,14 +412,13 @@ export default function RepositoryDetailPage() {
                       setAnalysisSha(event.target.value);
                       if (analysisFormError) setAnalysisFormError(null);
                     }}
-                    placeholder="e.g. 3f2a9c1 or full 40-char SHA"
+                    placeholder={`Default: latest commit on ${repository.defaultBranch}`}
                     className="font-mono text-xs"
                     maxLength={64}
                     spellCheck={false}
                     autoCapitalize="off"
                     autoComplete="off"
                     aria-invalid={analysisFormError ? true : undefined}
-                    required
                   />
                   {analysisFormError ? (
                     <p className="text-[11px] text-rose-300">
@@ -439,8 +426,9 @@ export default function RepositoryDetailPage() {
                     </p>
                   ) : (
                     <p className="text-[11px] leading-relaxed text-muted-foreground">
-                      7–64 hexadecimal characters. The worker clones this commit
-                      to build the analysis context.
+                      Leave blank to analyze the latest commit on{" "}
+                      {repository.defaultBranch}. Or enter 7–64 hexadecimal
+                      characters for a specific commit.
                     </p>
                   )}
                 </div>
@@ -462,9 +450,10 @@ export default function RepositoryDetailPage() {
                   />
                   <div className="flex items-start justify-between gap-3 text-[11px] text-muted-foreground">
                     <p className="leading-relaxed">
-                      Leave empty to use OneDev&apos;s default analysis task. Your
-                      instructions replace only the task; repository context and
-                      JSON output rules stay fixed.
+                      Leave empty for the default architecture analysis. A custom
+                      prompt becomes the primary task; questions and descriptions
+                      are answered in the result, with score and findings as
+                      supporting details when relevant.
                     </p>
                     <span className="shrink-0 tabular-nums text-muted-foreground/70">
                       {analysisPrompt.length}/{PROMPT_MAX_LENGTH}

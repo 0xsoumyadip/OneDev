@@ -459,8 +459,13 @@ describe("pure worker utilities", () => {
       userPrompt: "Focus only on authentication security.",
     });
 
+    expect(customAnalysisPrompt.system).toContain("primary objective");
+    expect(customAnalysisPrompt.system).toContain("summary");
     expect(customAnalysisPrompt.prompt).toContain(
       "Focus only on authentication security.",
+    );
+    expect(customAnalysisPrompt.prompt).toContain(
+      "Answer the Task directly in the `summary` field",
     );
     expect(customAnalysisPrompt.prompt).not.toContain(
       "List concrete findings",
@@ -524,8 +529,13 @@ describe("pure worker utilities", () => {
       userPrompt: "Focus on missing input validation.",
     });
 
+    expect(customReviewPrompt.system).toContain("primary objective");
+    expect(customReviewPrompt.system).toContain("summary");
     expect(customReviewPrompt.prompt).toContain(
       "Focus on missing input validation.",
+    );
+    expect(customReviewPrompt.prompt).toContain(
+      "Answer the Task directly in the `summary` field",
     );
     expect(customReviewPrompt.prompt).not.toContain(
       "List concrete findings",

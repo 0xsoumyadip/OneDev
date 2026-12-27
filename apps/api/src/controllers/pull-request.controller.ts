@@ -182,28 +182,6 @@ export async function createPullRequestReview(
 
     const headSha = parsed.headSha ?? pullRequest.headSha;
 
-    const existing = await prisma.pullRequestReview.findUnique({
-      where: {
-        pullRequestId_headSha: {
-          pullRequestId: pullRequest.id,
-          headSha,
-        },
-      },
-      select: {
-        id: true,
-        status: true,
-      },
-    });
-
-    if (existing) {
-      return res.status(409).json({
-        success: false,
-        message: "Review already exists for this commit",
-        reviewId: existing.id,
-        status: existing.status,
-      });
-    }
-
     const review = await prisma.pullRequestReview.create({
       data: {
         pullRequestId: pullRequest.id,

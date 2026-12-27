@@ -10,7 +10,7 @@ import {
 
 export function PromptCard({
   prompt,
-  description = "User-supplied instructions used as the task for this run.",
+  description = "User-supplied instructions used as the primary task for this run.",
 }: {
   prompt: string | null;
   description?: string;

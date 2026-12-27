@@ -898,7 +898,6 @@ describe("repository analyses", () => {
       status: "QUEUED",
     };
     prismaMock.repository.findUnique.mockResolvedValue({ id: RESOURCE_ID });
-    prismaMock.repositoryAnalysis.findUnique.mockResolvedValue(null);
     prismaMock.repositoryAnalysis.create.mockResolvedValue(analysis);
 
     const response = await request(
@@ -917,18 +916,6 @@ describe("repository analyses", () => {
       analysisId: SECONDARY_ID,
       status: "QUEUED",
       jobId: "job-123",
-    });
-    expect(prismaMock.repositoryAnalysis.findUnique).toHaveBeenCalledWith({
-      where: {
-        repoId_commitSha: {
-          repoId: RESOURCE_ID,
-          commitSha: SHA,
-        },
-      },
-      select: {
-        id: true,
-        status: true,
-      },
     });
     expect(prismaMock.repositoryAnalysis.create).toHaveBeenCalledWith({
       data: {
@@ -954,7 +941,6 @@ describe("repository analyses", () => {
       status: "QUEUED",
     };
     prismaMock.repository.findUnique.mockResolvedValue({ id: RESOURCE_ID });
-    prismaMock.repositoryAnalysis.findUnique.mockResolvedValue(null);
     prismaMock.repositoryAnalysis.create.mockResolvedValue(analysis);
 
     const response = await request(
@@ -978,31 +964,167 @@ describe("repository analyses", () => {
     });
   });
 
-  it("returns 409 when an analysis already exists for the same commit", async () => {
-    prismaMock.repository.findUnique.mockResolvedValue({ id: RESOURCE_ID });
-    prismaMock.repositoryAnalysis.findUnique.mockResolvedValue({
+  it("allows multiple analyses for the same commit with different prompts", async () => {
+    const analysis = {
       id: SECONDARY_ID,
-      status: "COMPLETED",
-    });
+      userId: TEST_USER_ID,
+      repoId: RESOURCE_ID,
+      commitSha: SHA,
+      prompt: "Explain the authentication flow",
+      status: "QUEUED",
+    };
+    prismaMock.repository.findUnique.mockResolvedValue({ id: RESOURCE_ID });
+    prismaMock.repositoryAnalysis.create.mockResolvedValue(analysis);
 
     const response = await request(
       "POST",
       `/api/v1/repositories/${RESOURCE_ID}/analyses`,
       {
         userId: TEST_USER_ID,
-        body: { commitSha: SHA },
+        body: { commitSha: SHA, prompt: "Explain the authentication flow" },
       },
     );
 
-    expect(response.status).toBe(409);
-    expect(response.body).toEqual({
-      success: false,
-      message: "Analysis already exists for this commit",
-      analysisId: SECONDARY_ID,
-      status: "COMPLETED",
+    expect(response.status).toBe(202);
+    expect(prismaMock.repositoryAnalysis.create).toHaveBeenCalledWith({
+      data: {
+        userId: TEST_USER_ID,
+        repoId: RESOURCE_ID,
+        commitSha: SHA,
+        prompt: "Explain the authentication flow",
+        status: "QUEUED",
+      },
     });
-    expect(prismaMock.repositoryAnalysis.create).not.toHaveBeenCalled();
-    expect(enqueueMock).not.toHaveBeenCalled();
+    expect(enqueueMock).toHaveBeenCalledWith(JOB_NAMES.ANALYZE_REPOSITORY, {
+      repositoryAnalysisId: SECONDARY_ID,
+    });
+  });
+
+  it("resolves the latest default branch commit when commitSha is omitted", async () => {
+    const githubRequests: Array<{ url: string; init?: RequestInit }> = [];
+    globalThis.fetch = (async (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+
+      if (url.startsWith("https://api.github.com/")) {
+        githubRequests.push({ url, init });
+
+        if (url.endsWith("/access_tokens")) {
+          return Response.json({ token: "ghs_test_token" });
+        }
+
+        if (url.includes("/repos/acme/onedev/commits")) {
+          return Response.json([{ sha: SHA }]);
+        }
+      }
+
+      return originalFetch(input, init);
+    }) as typeof fetch;
+
+    try {
+      prismaMock.repository.findUnique.mockResolvedValue({
+        id: RESOURCE_ID,
+        url: "https://github.com/acme/onedev",
+        defaultBranch: "main",
+        githubInstallation: { installationId: "98765" },
+      });
+      prismaMock.repositoryAnalysis.create.mockResolvedValue({
+        id: SECONDARY_ID,
+        userId: TEST_USER_ID,
+        repoId: RESOURCE_ID,
+        commitSha: SHA,
+        status: "QUEUED",
+      });
+
+      const response = await request(
+        "POST",
+        `/api/v1/repositories/${RESOURCE_ID}/analyses`,
+        {
+          userId: TEST_USER_ID,
+          body: { prompt: "Explain the authentication flow" },
+        },
+      );
+
+      expect(response.status).toBe(202);
+      expect(prismaMock.repositoryAnalysis.create).toHaveBeenCalledWith({
+        data: {
+          userId: TEST_USER_ID,
+          repoId: RESOURCE_ID,
+          commitSha: SHA,
+          prompt: "Explain the authentication flow",
+          status: "QUEUED",
+        },
+      });
+      expect(githubRequests.map((entry) => entry.url)).toEqual([
+        "https://api.github.com/app/installations/98765/access_tokens",
+        "https://api.github.com/repos/acme/onedev/commits?sha=main&per_page=1",
+      ]);
+      expect(githubRequests[0]!.init?.method).toBe("POST");
+      expect(
+        (githubRequests[1]!.init?.headers as Record<string, string>)
+          .Authorization,
+      ).toBe("Bearer ghs_test_token");
+      expect(enqueueMock).toHaveBeenCalledWith(JOB_NAMES.ANALYZE_REPOSITORY, {
+        repositoryAnalysisId: SECONDARY_ID,
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("returns 502 when the latest commit cannot be resolved", async () => {
+    globalThis.fetch = (async (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+
+      if (url.startsWith("https://api.github.com/")) {
+        return new Response("upstream error", { status: 500 });
+      }
+
+      return originalFetch(input, init);
+    }) as typeof fetch;
+
+    try {
+      prismaMock.repository.findUnique.mockResolvedValue({
+        id: RESOURCE_ID,
+        url: "https://github.com/acme/onedev",
+        defaultBranch: "main",
+        githubInstallation: { installationId: "98765" },
+      });
+
+      const response = await request(
+        "POST",
+        `/api/v1/repositories/${RESOURCE_ID}/analyses`,
+        {
+          userId: TEST_USER_ID,
+          body: {},
+        },
+      );
+
+      expect(response.status).toBe(502);
+      expect(response.body).toEqual({
+        success: false,
+        message: "Unable to resolve the latest commit for the default branch",
+      });
+      expect(prismaMock.repositoryAnalysis.create).not.toHaveBeenCalled();
+      expect(enqueueMock).not.toHaveBeenCalled();
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 
   it("returns 404 when creating an analysis for a missing repository", async () => {
@@ -1018,28 +1140,10 @@ describe("repository analyses", () => {
     );
 
     expect(response.status).toBe(404);
-    expect(prismaMock.repositoryAnalysis.findUnique).not.toHaveBeenCalled();
     expect(enqueueMock).not.toHaveBeenCalled();
   });
 
-  it("validates the required commit SHA on analysis creation", async () => {
-    const missingSha = await request(
-      "POST",
-      `/api/v1/repositories/${RESOURCE_ID}/analyses`,
-      {
-        userId: TEST_USER_ID,
-        body: {},
-      },
-    );
-
-    expect(missingSha.status).toBe(400);
-    expect(missingSha.body.message).toBe("Validation failed");
-    expect(missingSha.body.errors).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ path: "commitSha" }),
-      ]),
-    );
-
+  it("rejects an invalid commit SHA on analysis creation", async () => {
     const invalidSha = await request(
       "POST",
       `/api/v1/repositories/${RESOURCE_ID}/analyses`,
@@ -1062,7 +1166,6 @@ describe("repository analyses", () => {
       status: "QUEUED",
     };
     prismaMock.repository.findUnique.mockResolvedValue({ id: RESOURCE_ID });
-    prismaMock.repositoryAnalysis.findUnique.mockResolvedValue(null);
     prismaMock.repositoryAnalysis.create.mockResolvedValue(analysis);
     enqueueMock.mockRejectedValue(new Error("queue down"));
 
@@ -1325,7 +1428,6 @@ describe("pull requests", () => {
       id: RESOURCE_ID,
       headSha: SHA,
     });
-    prismaMock.pullRequestReview.findUnique.mockResolvedValue(null);
     prismaMock.pullRequestReview.create.mockResolvedValue(review);
 
     const response = await request(
@@ -1341,18 +1443,6 @@ describe("pull requests", () => {
       reviewId: SECONDARY_ID,
       status: "QUEUED",
       jobId: "job-123",
-    });
-    expect(prismaMock.pullRequestReview.findUnique).toHaveBeenCalledWith({
-      where: {
-        pullRequestId_headSha: {
-          pullRequestId: RESOURCE_ID,
-          headSha: SHA,
-        },
-      },
-      select: {
-        id: true,
-        status: true,
-      },
     });
     expect(prismaMock.pullRequestReview.create).toHaveBeenCalledWith({
       data: {
@@ -1372,7 +1462,6 @@ describe("pull requests", () => {
       id: RESOURCE_ID,
       headSha: SHA,
     });
-    prismaMock.pullRequestReview.findUnique.mockResolvedValue(null);
     prismaMock.pullRequestReview.create.mockResolvedValue({
       id: SECONDARY_ID,
       pullRequestId: RESOURCE_ID,
@@ -1406,7 +1495,6 @@ describe("pull requests", () => {
       id: RESOURCE_ID,
       headSha: SHA,
     });
-    prismaMock.pullRequestReview.findUnique.mockResolvedValue(null);
     prismaMock.pullRequestReview.create.mockResolvedValue({
       id: SECONDARY_ID,
       pullRequestId: RESOURCE_ID,
@@ -1424,18 +1512,6 @@ describe("pull requests", () => {
     );
 
     expect(response.status).toBe(202);
-    expect(prismaMock.pullRequestReview.findUnique).toHaveBeenCalledWith({
-      where: {
-        pullRequestId_headSha: {
-          pullRequestId: RESOURCE_ID,
-          headSha: SECONDARY_SHA,
-        },
-      },
-      select: {
-        id: true,
-        status: true,
-      },
-    });
     expect(prismaMock.pullRequestReview.create).toHaveBeenCalledWith({
       data: {
         pullRequestId: RESOURCE_ID,
@@ -1446,31 +1522,40 @@ describe("pull requests", () => {
     });
   });
 
-  it("returns 409 when a review already exists for the same commit", async () => {
+  it("allows queuing another review for the same commit", async () => {
     prismaMock.pullRequest.findFirst.mockResolvedValue({
       id: RESOURCE_ID,
       headSha: SHA,
     });
-    prismaMock.pullRequestReview.findUnique.mockResolvedValue({
+    prismaMock.pullRequestReview.create.mockResolvedValue({
       id: SECONDARY_ID,
-      status: "COMPLETED",
+      pullRequestId: RESOURCE_ID,
+      headSha: SHA,
+      prompt: "Explain the new validation logic",
+      status: "QUEUED",
     });
 
     const response = await request(
       "POST",
       `/api/v1/pull-requests/${RESOURCE_ID}/reviews`,
-      { userId: TEST_USER_ID },
+      {
+        userId: TEST_USER_ID,
+        body: { prompt: "Explain the new validation logic" },
+      },
     );
 
-    expect(response.status).toBe(409);
-    expect(response.body).toEqual({
-      success: false,
-      message: "Review already exists for this commit",
-      reviewId: SECONDARY_ID,
-      status: "COMPLETED",
+    expect(response.status).toBe(202);
+    expect(prismaMock.pullRequestReview.create).toHaveBeenCalledWith({
+      data: {
+        pullRequestId: RESOURCE_ID,
+        headSha: SHA,
+        prompt: "Explain the new validation logic",
+        status: "QUEUED",
+      },
     });
-    expect(prismaMock.pullRequestReview.create).not.toHaveBeenCalled();
-    expect(enqueueMock).not.toHaveBeenCalled();
+    expect(enqueueMock).toHaveBeenCalledWith(JOB_NAMES.REVIEW_PULL_REQUEST, {
+      pullRequestReviewId: SECONDARY_ID,
+    });
   });
 
   it("returns 404 when creating a review for a missing pull request", async () => {
@@ -1483,7 +1568,7 @@ describe("pull requests", () => {
     );
 
     expect(response.status).toBe(404);
-    expect(prismaMock.pullRequestReview.findUnique).not.toHaveBeenCalled();
+    expect(prismaMock.pullRequestReview.create).not.toHaveBeenCalled();
     expect(enqueueMock).not.toHaveBeenCalled();
   });
 
@@ -1524,7 +1609,6 @@ describe("pull requests", () => {
       id: RESOURCE_ID,
       headSha: SHA,
     });
-    prismaMock.pullRequestReview.findUnique.mockResolvedValue(null);
     prismaMock.pullRequestReview.create.mockResolvedValue(review);
     enqueueMock.mockRejectedValue(new Error("queue down"));
 

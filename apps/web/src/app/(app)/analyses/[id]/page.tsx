@@ -260,15 +260,20 @@ export default function AnalysisDetailPage() {
               <CardHeader>
                 <CardTitle>
                   <ScrollText className="size-4 text-primary" />
-                  Summary
+                  {analysis.prompt ? "Prompt response" : "Summary"}
                 </CardTitle>
                 <CardDescription>
-                  High-level architecture and code quality assessment.
+                  {analysis.prompt
+                    ? "Direct response to your custom prompt. Score, architecture, and findings below are supporting details."
+                    : "High-level architecture and code quality assessment."}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <p className="text-sm leading-relaxed whitespace-pre-wrap text-zinc-300">
-                  {analysis.summary || "No summary was returned."}
+                  {analysis.summary ||
+                    (analysis.prompt
+                      ? "No response was returned."
+                      : "No summary was returned.")}
                 </p>
               </CardContent>
             </Card>

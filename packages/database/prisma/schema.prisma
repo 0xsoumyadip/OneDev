@@ -201,7 +201,7 @@ model RepositoryAnalysis {
   repository       Repository      @relation(fields: [repoId], references: [id], onDelete: Cascade)
   findings         ReviewFinding[]
 
-  @@unique([repoId, commitSha])
+  @@index([repoId, commitSha])
   @@index([userId])
   @@index([status])
   @@map("repository_analysis")
@@ -246,7 +246,7 @@ model PullRequestReview {
   pullRequest    PullRequest           @relation(fields: [pullRequestId], references: [id], onDelete: Cascade)
   findings       ReviewFinding[]
 
-  @@unique([pullRequestId, headSha])
+  @@index([pullRequestId, headSha])
   @@index([status])
   @@map("pull_request_review")
 }

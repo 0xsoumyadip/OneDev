@@ -16,10 +16,12 @@ Job payloads contain only IDs/refs. Handlers reload authoritative state from Pos
 
 ## User prompts
 
-- `POST /api/v1/repositories/:id/analyses` accepts an optional `prompt` (1–5000 chars) alongside `commitSha`.
+- `POST /api/v1/repositories/:id/analyses` accepts an optional `prompt` (1–5000 chars) alongside optional `commitSha`; when `commitSha` is omitted the API resolves the latest commit on the repository default branch.
 - `POST /api/v1/pull-requests/:id/reviews` accepts an optional `prompt` alongside optional `headSha`.
 - Prompts are stored on `RepositoryAnalysis.prompt` / `PullRequestReview.prompt`.
-- The worker uses the stored prompt as the task instruction and appends repository/PR context; if omitted it falls back to a default task.
+- The worker uses the stored prompt as the primary task and appends repository/PR context; if omitted it falls back to a default task.
+- Custom prompts can ask questions or request descriptions/explanations. The full answer is returned in `summary` (shown as "Prompt response" in the UI), while score/recommendation/findings are best-effort supporting data.
+- Multiple analyses/reviews can be created for the same commit, so different prompts can be run without the first result blocking later runs.
 
 ## Setup
 

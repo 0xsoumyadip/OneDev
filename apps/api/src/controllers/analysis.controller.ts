@@ -2,6 +2,7 @@ import prisma from "database";
 import type { Request, Response, NextFunction } from "express";
 import { enqueue } from "queue";
 import { createRepositoryAnalysisBodySchema, idParamSchema, JOB_NAMES } from "validation";
+import { fetchRepositoryDefaultBranchHeadSha } from "../services/github-app.service";
 
 export async function listRepositoryAnalysis(req: Request, res: Response, next: NextFunction) {
     try {
@@ -60,6 +61,13 @@ export async function createRepositoryAnalysis(req: Request, res: Response, next
             where: {
                 id,
                 userId: req.user.id
+            },
+            include: {
+                githubInstallation: {
+                    select: {
+                        installationId: true
+                    }
+                }
             }
         });
 
@@ -70,33 +78,29 @@ export async function createRepositoryAnalysis(req: Request, res: Response, next
             })
         }
 
-        const existing = await prisma.repositoryAnalysis.findUnique({
-            where: {
-                repoId_commitSha: {
-                    repoId: repo.id,
-                    commitSha
-                }
-            },
-            select: {
-                id: true,
-                status: true
-            }
-        });
+        let resolvedCommitSha = commitSha;
 
-        if(existing) {
-            return res.status(409).json({
-                success: false,
-                message: "Analysis already exists for this commit",
-                analysisId: existing.id,
-                status: existing.status
-            })
+        if(!resolvedCommitSha) {
+            try {
+                resolvedCommitSha = await fetchRepositoryDefaultBranchHeadSha({
+                    installationId: repo.githubInstallation.installationId,
+                    repositoryUrl: repo.url,
+                    branch: repo.defaultBranch
+                });
+            } catch (error) {
+                console.error("Resolve repository head commit error: ", error);
+                return res.status(502).json({
+                    success: false,
+                    message: "Unable to resolve the latest commit for the default branch"
+                });
+            }
         }
 
         const analysis = await prisma.repositoryAnalysis.create({
             data: {
                 userId: req.user.id,
                 repoId: repo.id,
-                commitSha,
+                commitSha: resolvedCommitSha,
                 prompt: prompt ?? null,
                 status: "QUEUED"
             }

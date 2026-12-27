@@ -172,6 +172,13 @@ describe("web API client", () => {
     });
     expect(result.analysisId).toBe("analysis-1");
     expect(result.status).toBe("QUEUED");
+
+    await createRepositoryAnalysis("repo-1", {
+      prompt: "Explain the authentication flow",
+    });
+    expect(JSON.parse(String(requests[1]!.init?.body))).toEqual({
+      prompt: "Explain the authentication flow",
+    });
   });
 
   test("loads an analysis detail with findings and architecture", async () => {

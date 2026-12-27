@@ -20,9 +20,11 @@ import {
   idParamSchema,
   indexRepositoryBodySchema,
   jobPayloadSchemas,
+  pullRequestReviewOutputSchema,
   pullRequestReviewSchema,
   pullRequestSchema,
   pullRequestStateSchema,
+  repositoryAnalysisOutputSchema,
   repositoryAnalysisSchema,
   repositorySchema,
   reviewFindingSchema,
@@ -116,6 +118,7 @@ describe("request body schemas", () => {
   });
 
   it("validates createRepositoryAnalysisBodySchema", () => {
+    expect(createRepositoryAnalysisBodySchema.parse({})).toEqual({});
     expect(createRepositoryAnalysisBodySchema.parse({ commitSha: SHA })).toEqual({
       commitSha: SHA,
     });
@@ -125,8 +128,12 @@ describe("request body schemas", () => {
         prompt: "  Focus on security.  ",
       }),
     ).toEqual({ commitSha: SHA, prompt: "Focus on security." });
+    expect(
+      createRepositoryAnalysisBodySchema.parse({
+        prompt: "  Explain the authentication flow.  ",
+      }),
+    ).toEqual({ prompt: "Explain the authentication flow." });
 
-    expect(createRepositoryAnalysisBodySchema.safeParse({}).success).toBe(false);
     expect(
       createRepositoryAnalysisBodySchema.safeParse({ commitSha: "bad" }).success,
     ).toBe(false);
@@ -467,6 +474,33 @@ describe("repository analysis schemas", () => {
 
     expect(parsed.architectureJson).toEqual({ version: 1 });
     expect(parsed.completedAt).toBeInstanceOf(Date);
+  });
+
+  it("rejects placeholder model summaries for analysis and review output", () => {
+    expect(
+      repositoryAnalysisOutputSchema.safeParse({
+        summary: "...",
+        score: 0,
+        architectureJson: {},
+        findings: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      pullRequestReviewOutputSchema.safeParse({
+        summary: "   ",
+        score: 0,
+        recommendation: "COMMENT",
+        findings: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      repositoryAnalysisOutputSchema.safeParse({
+        summary: "The repository is small and easy to maintain.",
+        score: 80,
+        architectureJson: {},
+        findings: [],
+      }).success,
+    ).toBe(true);
   });
 });
 

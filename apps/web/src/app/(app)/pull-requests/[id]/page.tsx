@@ -43,7 +43,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAsyncResource } from "@/hooks/use-async-resource";
 import { usePoll } from "@/hooks/use-poll";
 import {
-  ApiError,
   createPullRequestReview,
   getErrorMessage,
   getPullRequest,
@@ -115,24 +114,11 @@ export default function PullRequestDetailPage() {
       });
       router.push(`/reviews/${result.reviewId}`);
     } catch (reviewError) {
-      if (
-        reviewError instanceof ApiError &&
-        reviewError.status === 409 &&
-        typeof reviewError.body?.reviewId === "string"
-      ) {
-        pushToast({
-          title: "Review already exists",
-          description: "Opening the existing review for this commit.",
-          variant: "default",
-        });
-        router.push(`/reviews/${reviewError.body.reviewId}`);
-      } else {
-        pushToast({
-          title: "Unable to queue review",
-          description: getErrorMessage(reviewError),
-          variant: "error",
-        });
-      }
+      pushToast({
+        title: "Unable to queue review",
+        description: getErrorMessage(reviewError),
+        variant: "error",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -438,9 +424,10 @@ export default function PullRequestDetailPage() {
                 />
                 <div className="flex items-start justify-between gap-3 text-[11px] text-muted-foreground">
                   <p className="leading-relaxed">
-                    Leave empty to use OneDev&apos;s default PR review task. Your
-                    instructions replace only the task; the diff, repository
-                    context, and JSON output rules stay fixed.
+                    Leave empty for the default PR review. A custom prompt becomes
+                    the primary task; questions and descriptions are answered in
+                    the result, with score, recommendation, and findings as
+                    supporting details when relevant.
                   </p>
                   <span className="shrink-0 tabular-nums text-muted-foreground/70">
                     {prompt.length}/{PROMPT_MAX_LENGTH}

@@ -20,6 +20,19 @@ const optionalNullableInt = (min = 0) =>
   z.number().int().min(min).nullable().optional();
 const optionalNullableScore = z.number().min(0).max(100).nullable().optional();
 const optionalPromptSchema = z.string().trim().min(1).max(5000);
+const summaryMaxLength = 12000;
+const summaryStringSchema = z
+  .string()
+  .min(1)
+  .max(summaryMaxLength)
+  .refine((value) => /[\p{L}\p{N}]/u.test(value), {
+    message: "summary must contain a real answer, not placeholder text",
+  });
+const optionalNullableSummary = z
+  .string()
+  .max(summaryMaxLength)
+  .nullable()
+  .optional();
 
 // ---------------------------------------------------------------------------
 // Enums (mirror schema.prisma)
@@ -39,7 +52,7 @@ export const indexRepositoryBodySchema = z.strictObject({
   commitSha: shaSchema.optional(),
 });
 export const createRepositoryAnalysisBodySchema = z.strictObject({
-  commitSha: shaSchema,
+  commitSha: shaSchema.optional(),
   prompt: optionalPromptSchema.optional(),
 });
 export const createPullRequestReviewBodySchema = z.strictObject({
@@ -195,7 +208,7 @@ const repositoryAnalysisInput = z.object({
   commitSha: shaSchema,
   prompt: z.string().max(5000).nullable().optional(),
   architectureJson: z.json().nullable().optional(),
-  summary: optionalNullableString(),
+  summary: optionalNullableSummary,
   score: optionalNullableScore,
   model: z.string().max(100).nullable().optional(),
   promptVersion: z.string().max(50).nullable().optional(),
@@ -214,7 +227,7 @@ export const repositoryAnalysisSchema = z.object({
   commitSha: shaSchema,
   prompt: z.string().max(5000).nullable(),
   architectureJson: z.json().nullable(),
-  summary: z.string().max(5000).nullable(),
+  summary: z.string().max(summaryMaxLength).nullable(),
   score: z.number().min(0).max(100).nullable(),
   model: z.string().max(100).nullable(),
   promptVersion: z.string().max(50).nullable(),
@@ -273,7 +286,7 @@ const pullRequestReviewInput = z.object({
   headSha: shaSchema,
   status: reviewStatusSchema.default("PENDING").optional(),
   prompt: z.string().max(5000).nullable().optional(),
-  summary: optionalNullableString(),
+  summary: optionalNullableSummary,
   score: optionalNullableScore,
   recommendation: reviewRecommendationSchema.nullable().optional(),
   startedAt: optionalNullableDate,
@@ -286,7 +299,7 @@ export const pullRequestReviewSchema = z.object({
   headSha: shaSchema,
   status: reviewStatusSchema,
   prompt: z.string().max(5000).nullable(),
-  summary: z.string().max(5000).nullable(),
+  summary: z.string().max(summaryMaxLength).nullable(),
   score: z.number().min(0).max(100).nullable(),
   recommendation: reviewRecommendationSchema.nullable(),
   startedAt: dateSchema.nullable(),
@@ -397,7 +410,7 @@ const modelFindingValidation = (data: {
 
 export const repositoryAnalysisOutputSchema = z
   .object({
-    summary: z.string().min(1).max(5000),
+    summary: summaryStringSchema,
     score: z.number().min(0).max(100),
     architectureJson: z.record(z.string(), z.json()),
     findings: z.array(modelFindingSchema).max(100),
@@ -409,7 +422,7 @@ export const repositoryAnalysisOutputSchema = z
 
 export const pullRequestReviewOutputSchema = z
   .object({
-    summary: z.string().min(1).max(5000),
+    summary: summaryStringSchema,
     score: z.number().min(0).max(100),
     recommendation: reviewRecommendationSchema,
     findings: z.array(modelFindingSchema).max(100),

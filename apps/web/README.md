@@ -50,7 +50,7 @@ Keep auth and API origins aligned:
 - `src/lib/store/toast-store.ts` powers transient success/error notifications.
 - `/installations` includes an **Install GitHub App** button that calls `POST /api/v1/installations/github/install` and redirects to GitHub. On return via the setup callback (`?installed=1`), the page shows a toast and reloads the synced installation list.
 - Analysis and review detail pages poll active jobs (`PENDING`, `QUEUED`, `RUNNING`) every 2–2.5 seconds and stop once the job reaches a terminal state.
-- Repository analysis creation asks for a commit SHA plus an optional prompt (1–5000 chars, trimmed). Pull request review creation asks for an optional head SHA plus an optional prompt.
+- Repository analysis creation accepts an optional commit SHA (blank uses the latest commit on the default branch) plus an optional prompt (1–5000 chars, trimmed). Pull request review creation asks for an optional head SHA plus an optional prompt. Multiple analyses/reviews can run for the same commit, so a new prompt is never blocked by an earlier run.
 - Review detail queues `POST /api/v1/reviews/:id/post-github` only for completed reviews and polls until `postedToGithubAt`/`githubReviewId` is recorded.
 
 ## Scripts

@@ -356,7 +356,7 @@ export default function ReviewDetailPage() {
               <CardHeader>
                 <CardTitle>
                   <ScrollText className="size-4 text-primary" />
-                  Summary
+                  {review.prompt ? "Prompt response" : "Summary"}
                 </CardTitle>
                 <CardAction>
                   <RecommendationBadge
@@ -364,12 +364,17 @@ export default function ReviewDetailPage() {
                   />
                 </CardAction>
                 <CardDescription>
-                  Overall assessment of the pull request changes.
+                  {review.prompt
+                    ? "Direct response to your custom prompt. Score, recommendation, and findings are supporting details."
+                    : "Overall assessment of the pull request changes."}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <p className="text-sm leading-relaxed whitespace-pre-wrap text-zinc-300">
-                  {review.summary || "No summary was returned."}
+                  {review.summary ||
+                    (review.prompt
+                      ? "No response was returned."
+                      : "No summary was returned.")}
                 </p>
               </CardContent>
             </Card>

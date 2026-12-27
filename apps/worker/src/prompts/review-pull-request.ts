@@ -58,18 +58,34 @@ export function buildReviewPrompt(input: ReviewPromptInput): {
     maxInputChars,
     maxDiffChars,
   } = input;
-  const taskText = input.userPrompt?.trim() || DEFAULT_REVIEW_TASK;
+  const customTask = input.userPrompt?.trim() || null;
+  const taskText = customTask ?? DEFAULT_REVIEW_TASK;
 
-  const system = [
-    "You are a senior software engineer reviewing a pull request.",
-    "Return ONLY one valid JSON object matching the required schema.",
-    "Review the provided diff against the repository context. Do not invent files or issues.",
-    "Focus findings on bugs, security problems, performance, correctness, and maintainability in the changed code.",
-    "Findings must reference file paths from the diff or repository context and 1-based line numbers in the new file version when available; otherwise set line fields to null.",
-    "Severity must be one of CRITICAL, HIGH, MEDIUM, LOW, INFO.",
-    "recommendation must be APPROVE, COMMENT, or REQUEST_CHANGES.",
-    "score is a 0-100 quality score for the pull request.",
-  ].join(" ");
+  const system = customTask
+    ? [
+        "You are a senior software engineer answering a user's request about a pull request.",
+        "The user's Task is the primary objective. Answer it directly and completely.",
+        "If the Task asks a question or requests a description, explanation, or recommendation, put the full answer in the `summary` field. Markdown formatting is allowed.",
+        "Never return placeholder text such as '...' or an empty summary; always provide a complete, specific answer.",
+        "Return ONLY one valid JSON object matching the required schema.",
+        "Review the provided diff against the repository context. Do not invent files or issues.",
+        "Also fill `score`, `recommendation`, and `findings` as best-effort companion data when relevant. Use an empty findings array when the Task does not call for them.",
+        "Findings must reference file paths from the diff or repository context and 1-based line numbers in the new file version when available; otherwise set line fields to null.",
+        "Severity must be one of CRITICAL, HIGH, MEDIUM, LOW, INFO.",
+        "recommendation must be APPROVE, COMMENT, or REQUEST_CHANGES.",
+        "score is a 0-100 quality score for the pull request.",
+      ].join(" ")
+    : [
+        "You are a senior software engineer reviewing a pull request.",
+        "Never return placeholder text such as '...' or an empty summary.",
+        "Return ONLY one valid JSON object matching the required schema.",
+        "Review the provided diff against the repository context. Do not invent files or issues.",
+        "Focus findings on bugs, security problems, performance, correctness, and maintainability in the changed code.",
+        "Findings must reference file paths from the diff or repository context and 1-based line numbers in the new file version when available; otherwise set line fields to null.",
+        "Severity must be one of CRITICAL, HIGH, MEDIUM, LOW, INFO.",
+        "recommendation must be APPROVE, COMMENT, or REQUEST_CHANGES.",
+        "score is a 0-100 quality score for the pull request.",
+      ].join(" ");
 
   const architectureContext = analysis
     ? truncateText(
@@ -131,10 +147,18 @@ export function buildReviewPrompt(input: ReviewPromptInput): {
     : "";
 
   const prompt = [
-    "Review this pull request and return the required JSON object.",
+    customTask
+      ? "Review this pull request and answer the Task in the required JSON object."
+      : "Review this pull request and return the required JSON object.",
     "",
     "Task:",
     taskText,
+    ...(customTask
+      ? [
+          "",
+          "Answer the Task directly in the `summary` field; use the other JSON fields as supporting detail.",
+        ]
+      : []),
     "",
     "Pull request:",
     `- Repository: ${repository.name} (${repository.url})`,

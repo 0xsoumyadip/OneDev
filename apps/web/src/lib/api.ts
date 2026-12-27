@@ -161,7 +161,7 @@ export async function listRepositoryAnalyses(
 
 export async function createRepositoryAnalysis(
   id: string,
-  input: { commitSha: string; prompt?: string },
+  input: { commitSha?: string; prompt?: string },
 ): Promise<CreateAnalysisResponse> {
   return request<CreateAnalysisResponse>(
     `/repositories/${encodeURIComponent(id)}/analyses`,
