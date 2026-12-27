@@ -1,17 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   BrainCircuit,
   ChevronRight,
   ExternalLink,
-  FileCode2,
   GitBranch,
   GitPullRequest,
   History,
-  Loader2,
   RefreshCw,
 } from "lucide-react";
 
@@ -35,14 +33,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useAsyncResource } from "@/hooks/use-async-resource";
 import { usePoll } from "@/hooks/use-poll";
 import {
-  getErrorMessage,
   getRepository,
-  indexRepository,
   listRepositoryAnalyses,
   listRepositoryPullRequests,
 } from "@/lib/api";
@@ -52,15 +46,27 @@ import {
   formatScore,
   formatSha,
 } from "@/lib/format";
-import { useToastStore } from "@/lib/store/toast-store";
 import { isActiveStatus } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
-const SHA_PATTERN = /^[0-9a-f]{7,64}$/i;
+function readAnalysisParam(): string | null {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search).get("analysis");
+}
+
+function writeAnalysisParam(analysisId: string | null): void {
+  const url = new URL(window.location.href);
+  if (analysisId) {
+    url.searchParams.set("analysis", analysisId);
+  } else {
+    url.searchParams.delete("analysis");
+  }
+  window.history.replaceState(null, "", url);
+}
 
 export default function RepositoryDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
-  const pushToast = useToastStore((state) => state.push);
 
   const repo = useAsyncResource(() => getRepository(id), [id]);
   const analyses = useAsyncResource(
@@ -72,48 +78,26 @@ export default function RepositoryDetailPage() {
     [id],
   );
 
-  const [indexSha, setIndexSha] = useState("");
-  const [indexing, setIndexing] = useState(false);
+  const [selectedAnalysisId, setSelectedAnalysisId] = useState<string | null>(
+    null,
+  );
+
+  const selectAnalysis = useCallback((analysisId: string | null) => {
+    setSelectedAnalysisId(analysisId);
+    writeAnalysisParam(analysisId);
+  }, []);
 
   const hasActiveAnalysis =
     analyses.data?.some((analysis) => isActiveStatus(analysis.status)) ?? false;
 
   usePoll(() => analyses.reload(), hasActiveAnalysis, 2500);
 
-  async function handleIndex(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmed = indexSha.trim();
-
-    if (trimmed && !SHA_PATTERN.test(trimmed)) {
-      pushToast({
-        title: "Invalid commit SHA",
-        description: "Use 7–64 hexadecimal characters, or leave it blank.",
-        variant: "error",
-      });
-      return;
-    }
-
-    setIndexing(true);
-    try {
-      await indexRepository(id, trimmed || undefined);
-      pushToast({
-        title: "Index job queued",
-        description: trimmed
-          ? `The worker will index commit ${trimmed.slice(0, 10)}.`
-          : "The worker will index the repository default branch.",
-        variant: "success",
-      });
-      setIndexSha("");
-    } catch (error) {
-      pushToast({
-        title: "Unable to queue index",
-        description: getErrorMessage(error),
-        variant: "error",
-      });
-    } finally {
-      setIndexing(false);
-    }
-  }
+  useEffect(() => {
+    setSelectedAnalysisId(readAnalysisParam());
+    const handlePopState = () => setSelectedAnalysisId(readAnalysisParam());
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [id]);
 
   if (repo.loading && !repo.data) {
     return (
@@ -249,7 +233,7 @@ export default function RepositoryDetailPage() {
               </CardTitle>
               <CardDescription>
                 Past analysis runs for this repository, newest first. Select a
-                run to open its full report.
+                run to view its full details in the chat.
               </CardDescription>
             </div>
             {analysisList.length > 0 ? (
@@ -268,10 +252,18 @@ export default function RepositoryDetailPage() {
             ) : (
               <div className="max-h-[540px] divide-y divide-border/70 overflow-y-auto pr-1">
                 {analysisList.map((analysis) => (
-                  <Link
+                  <button
                     key={analysis.id}
-                    href={`/analyses/${analysis.id}`}
-                    className="group block py-3 first:pt-0 last:pb-0"
+                    type="button"
+                    onClick={() => selectAnalysis(analysis.id)}
+                    aria-current={
+                      selectedAnalysisId === analysis.id ? "true" : undefined
+                    }
+                    className={cn(
+                      "group block w-full rounded-lg px-2 py-3 text-left transition-colors first:pt-0 last:pb-0 hover:bg-secondary/50",
+                      selectedAnalysisId === analysis.id &&
+                        "bg-primary/[0.08] ring-1 ring-primary/25",
+                    )}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <p className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-200 group-hover:text-primary">
@@ -300,67 +292,27 @@ export default function RepositoryDetailPage() {
                       <span>{analysis._count?.findings ?? 0} findings</span>
                       <span>{formatRelativeTime(analysis.createdAt)}</span>
                     </div>
-                  </Link>
+                  </button>
                 ))}
               </div>
             )}
           </CardContent>
         </Card>
 
-        <div className="order-1 space-y-4 lg:order-2">
+        <div className="order-1 lg:order-2">
           <RepositoryAnalysisChat
+            key={repository.id}
             repositoryId={repository.id}
             repositoryName={repository.name}
             defaultBranch={repository.defaultBranch}
-            onAnalysisQueued={() => void analyses.reload()}
+            selectedAnalysisId={selectedAnalysisId}
+            onAnalysisQueued={() => {
+              selectAnalysis(null);
+              void analyses.reload();
+            }}
+            onAnalysisUpdated={() => void analyses.reload()}
+            onClearSelection={() => selectAnalysis(null)}
           />
-
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <FileCode2 className="size-4 text-primary" />
-                Index repository
-              </CardTitle>
-              <CardDescription>
-                Build the repository index used by worker analysis jobs. Leave
-                the commit blank to use the default branch.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleIndex} className="space-y-3" noValidate>
-                <div className="space-y-1.5">
-                  <Label htmlFor="index-commit-sha">
-                    Commit SHA (optional)
-                  </Label>
-                  <Input
-                    id="index-commit-sha"
-                    name="indexCommitSha"
-                    value={indexSha}
-                    onChange={(event) => setIndexSha(event.target.value)}
-                    placeholder="Default branch"
-                    className="font-mono text-xs"
-                    maxLength={64}
-                    spellCheck={false}
-                    autoCapitalize="off"
-                    autoComplete="off"
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  className="w-full"
-                  disabled={indexing}
-                >
-                  {indexing ? (
-                    <Loader2 className="animate-spin" />
-                  ) : (
-                    <FileCode2 />
-                  )}
-                  {indexing ? "Queueing…" : "Queue index job"}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
         </div>
       </div>
 

@@ -41,7 +41,6 @@ const navigation = [
     matches: (pathname: string) =>
       pathname === "/repositories" ||
       pathname.startsWith("/repositories/") ||
-      pathname.startsWith("/analyses/") ||
       pathname.startsWith("/pull-requests/") ||
       pathname.startsWith("/reviews/"),
   },
@@ -52,7 +51,6 @@ function pageTitle(pathname: string): string {
   if (pathname.startsWith("/installations")) return "Installations";
   if (pathname === "/repositories") return "Repositories";
   if (pathname.startsWith("/repositories/")) return "Repository";
-  if (pathname.startsWith("/analyses/")) return "Analysis";
   if (pathname.startsWith("/pull-requests/")) return "Pull request";
   if (pathname.startsWith("/reviews/")) return "Review";
   return "OneDev";

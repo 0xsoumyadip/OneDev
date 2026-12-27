@@ -10,8 +10,7 @@ Next.js 16 App Router frontend for OneDev. Dark developer dashboard built with T
 | `/dashboard` | Workspace stats, recent repositories, and recent analyses |
 | `/installations` | GitHub App installations with install and queued sync actions |
 | `/repositories` | Searchable repository list |
-| `/repositories/[id]` | Repository details, chat-style analysis composer, analysis history, index job, pull requests |
-| `/analyses/[id]` | Analysis progress, score, summary, custom prompt, architecture, findings |
+| `/repositories/[id]` | Repository details, chat-style analysis composer, analysis history, pull requests |
 | `/pull-requests/[id]` | PR details, reviews list, queue review form |
 | `/reviews/[id]` | Review progress, score, recommendation, findings, post-to-GitHub action |
 
@@ -49,8 +48,8 @@ Keep auth and API origins aligned:
 - `src/lib/store/auth-store.ts` wraps the shared `auth/client` Better Auth client with Zustand for session state, social sign-in, and sign-out.
 - `src/lib/store/toast-store.ts` powers transient success/error notifications.
 - `/installations` includes an **Install GitHub App** button that calls `POST /api/v1/installations/github/install` and redirects to GitHub. On return via the setup callback (`?installed=1`), the page shows a toast and reloads the synced installation list.
-- Analysis and review detail pages poll active jobs (`PENDING`, `QUEUED`, `RUNNING`) every 2–2.5 seconds and stop once the job reaches a terminal state.
-- Repository analysis creation accepts an optional commit SHA (blank uses the latest commit on the default branch) plus an optional prompt (1–5000 chars, trimmed). On `/repositories/[id]`, prompts are sent from a ChatGPT/Claude-style chat window that polls newly queued runs and renders the worker's answer inline; the sidebar lists analysis history. Pull request review creation asks for an optional head SHA plus an optional prompt. Multiple analyses/reviews can run for the same commit, so a new prompt is never blocked by an earlier run.
+- Review detail pages poll active jobs (`PENDING`, `QUEUED`, `RUNNING`) every 2–2.5 seconds and stop once the job reaches a terminal state. The repository chat polls active analysis runs the same way.
+- Repository analysis creation accepts an optional commit SHA (blank uses the latest commit on the default branch) plus an optional prompt (1–5000 chars, trimmed). On `/repositories/[id]`, prompts are sent from a ChatGPT/Claude-style chat window that polls newly queued runs and renders the worker's full answer (summary, architecture, findings, and run details) inline; selecting an entry in the sidebar's analysis history loads that full run into the same chat window. Pull request review creation asks for an optional head SHA plus an optional prompt. Multiple analyses/reviews can run for the same commit, so a new prompt is never blocked by an earlier run.
 - Review detail queues `POST /api/v1/reviews/:id/post-github` only for completed reviews and polls until `postedToGithubAt`/`githubReviewId` is recorded.
 
 ## Scripts

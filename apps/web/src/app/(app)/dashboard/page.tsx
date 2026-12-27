@@ -329,7 +329,7 @@ export default function DashboardPage() {
                   {activity.map(({ analysis, repository }) => (
                     <Link
                       key={analysis.id}
-                      href={`/analyses/${analysis.id}`}
+                      href={`/repositories/${repository.id}?analysis=${analysis.id}`}
                       className="group flex items-center gap-3 py-3 first:pt-0 last:pb-0"
                     >
                       <div className="min-w-0 flex-1">

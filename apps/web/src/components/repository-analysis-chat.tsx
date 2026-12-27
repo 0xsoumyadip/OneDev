@@ -7,17 +7,21 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import Link from "next/link";
 import {
   ArrowUp,
   Bot,
-  ExternalLink,
+  Braces,
   GitBranch,
+  Info,
   Loader2,
   MessageSquarePlus,
+  ShieldAlert,
   Sparkles,
 } from "lucide-react";
 
+import { ArchitectureView } from "@/components/architecture-view";
+import { FindingsList } from "@/components/findings-list";
+import { MetaGrid } from "@/components/meta-grid";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,12 +39,26 @@ import {
   getAnalysis,
   getErrorMessage,
 } from "@/lib/api";
-import { formatRelativeTime, formatScore, formatSha } from "@/lib/format";
+import {
+  formatDateTime,
+  formatDuration,
+  formatNumber,
+  formatRelativeTime,
+  formatScore,
+  formatSha,
+} from "@/lib/format";
 import { useToastStore } from "@/lib/store/toast-store";
-import { isActiveStatus, type AnalysisStatus } from "@/lib/types";
+import {
+  isActiveStatus,
+  type AnalysisStatus,
+  type RepositoryAnalysisDetail,
+  type ReviewFinding,
+} from "@/lib/types";
 
 const SHA_PATTERN = /^[0-9a-f]{7,64}$/i;
 const PROMPT_MAX_LENGTH = 5000;
+const DEFAULT_PROMPT_LABEL =
+  "Analyze the repository architecture and code quality.";
 
 const SUGGESTIONS = [
   "Explain this repository's architecture and how the main pieces fit together.",
@@ -61,13 +79,19 @@ interface AssistantMessage {
   id: string;
   role: "assistant";
   analysisId: string;
-  prompt: string;
   commitSha: string | null;
   status: AnalysisStatus;
   summary: string | null;
   score: number | null;
-  findingCount: number;
   model: string | null;
+  promptVersion: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  durationMs: number | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  architectureJson: unknown;
+  findings: ReviewFinding[];
   createdAt: string;
 }
 
@@ -77,25 +101,99 @@ function nextId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function userMessageFromAnalysis(
+  analysis: RepositoryAnalysisDetail,
+): UserMessage {
+  return {
+    id: `user-${analysis.id}`,
+    role: "user",
+    content: analysis.prompt || DEFAULT_PROMPT_LABEL,
+    commitSha: analysis.commitSha,
+    createdAt: analysis.createdAt,
+  };
+}
+
+function assistantMessageFromAnalysis(
+  analysis: RepositoryAnalysisDetail,
+): AssistantMessage {
+  return {
+    id: `assistant-${analysis.id}`,
+    role: "assistant",
+    analysisId: analysis.id,
+    commitSha: analysis.commitSha,
+    status: analysis.status,
+    summary: analysis.summary,
+    score: analysis.score,
+    model: analysis.model,
+    promptVersion: analysis.promptVersion,
+    startedAt: analysis.startedAt,
+    completedAt: analysis.completedAt,
+    durationMs: analysis.durationMs,
+    inputTokens: analysis.inputTokens,
+    outputTokens: analysis.outputTokens,
+    architectureJson: analysis.architectureJson,
+    findings: analysis.findings ?? [],
+    createdAt: analysis.createdAt,
+  };
+}
+
+function applyAnalysis(
+  message: AssistantMessage,
+  analysis: RepositoryAnalysisDetail,
+): AssistantMessage {
+  return {
+    ...message,
+    status: analysis.status,
+    summary: analysis.summary,
+    score: analysis.score,
+    model: analysis.model,
+    promptVersion: analysis.promptVersion,
+    startedAt: analysis.startedAt,
+    completedAt: analysis.completedAt,
+    durationMs: analysis.durationMs,
+    inputTokens: analysis.inputTokens,
+    outputTokens: analysis.outputTokens,
+    architectureJson: analysis.architectureJson,
+    findings: analysis.findings ?? [],
+  };
+}
+
+function hasArchitectureData(data: unknown): boolean {
+  if (data === null || data === undefined) return false;
+  if (typeof data === "object") {
+    return Object.keys(data as object).length > 0;
+  }
+  return true;
+}
+
 export function RepositoryAnalysisChat({
   repositoryId,
   repositoryName,
   defaultBranch,
+  selectedAnalysisId,
   onAnalysisQueued,
+  onAnalysisUpdated,
+  onClearSelection,
 }: {
   repositoryId: string;
   repositoryName: string;
   defaultBranch: string;
+  selectedAnalysisId?: string | null;
   onAnalysisQueued?: () => void;
+  onAnalysisUpdated?: () => void;
+  onClearSelection?: () => void;
 }) {
   const pushToast = useToastStore((state) => state.push);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [prompt, setPrompt] = useState("");
   const [commitSha, setCommitSha] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [viewLoading, setViewLoading] = useState(false);
+  const [viewError, setViewError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pollingRef = useRef(false);
+  const scrollToTopRef = useRef(false);
 
   const hasPending = messages.some(
     (message) =>
@@ -105,8 +203,53 @@ export function RepositoryAnalysisChat({
   useEffect(() => {
     const container = scrollRef.current;
     if (!container) return;
-    container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+    if (scrollToTopRef.current) {
+      scrollToTopRef.current = false;
+      container.scrollTo({ top: 0 });
+    } else {
+      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+    }
   }, [messages]);
+
+  useEffect(() => {
+    if (!selectedAnalysisId) {
+      setViewLoading(false);
+      setViewError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setViewLoading(true);
+    setViewError(null);
+    setFormError(null);
+
+    void getAnalysis(selectedAnalysisId)
+      .then((analysis) => {
+        if (cancelled) return;
+        if (analysis.repository.id !== repositoryId) {
+          setMessages([]);
+          setViewError("This analysis belongs to a different repository.");
+          return;
+        }
+        scrollToTopRef.current = true;
+        setMessages([
+          userMessageFromAnalysis(analysis),
+          assistantMessageFromAnalysis(analysis),
+        ]);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setMessages([]);
+        setViewError(getErrorMessage(error));
+      })
+      .finally(() => {
+        if (!cancelled) setViewLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedAnalysisId, repositoryId]);
 
   async function refreshPendingAnalyses() {
     if (pollingRef.current) return;
@@ -128,10 +271,7 @@ export function RepositoryAnalysisChat({
       );
 
       let statusChanged = false;
-      const byId = new Map<
-        string,
-        Extract<(typeof updates)[number], { status: "fulfilled" }>["value"]["analysis"]
-      >();
+      const byId = new Map<string, RepositoryAnalysisDetail>();
 
       for (const update of updates) {
         if (update.status !== "fulfilled") continue;
@@ -149,22 +289,13 @@ export function RepositoryAnalysisChat({
           current.map((message) => {
             if (message.role !== "assistant") return message;
             const analysis = byId.get(message.analysisId);
-            if (!analysis) return message;
-
-            return {
-              ...message,
-              status: analysis.status,
-              summary: analysis.summary,
-              score: analysis.score,
-              findingCount: analysis.findings?.length ?? 0,
-              model: analysis.model,
-            };
+            return analysis ? applyAnalysis(message, analysis) : message;
           }),
         );
       }
 
       if (statusChanged) {
-        onAnalysisQueued?.();
+        onAnalysisUpdated?.();
       }
     } finally {
       pollingRef.current = false;
@@ -176,6 +307,7 @@ export function RepositoryAnalysisChat({
   async function queueAnalysis(rawPrompt: string) {
     const sha = commitSha.trim();
     const trimmedPrompt = rawPrompt.trim();
+    const wasViewingHistory = Boolean(selectedAnalysisId);
 
     if (!trimmedPrompt) {
       setFormError("Write a question or task for the model.");
@@ -205,36 +337,45 @@ export function RepositoryAnalysisChat({
         prompt: trimmedPrompt,
       });
       const now = new Date().toISOString();
+      const userMessage: UserMessage = {
+        id: nextId("user"),
+        role: "user",
+        content: trimmedPrompt,
+        commitSha: sha || null,
+        createdAt: now,
+      };
+      const assistantMessage: AssistantMessage = {
+        id: nextId("assistant"),
+        role: "assistant",
+        analysisId: result.analysisId,
+        commitSha: sha || null,
+        status: result.status,
+        summary: null,
+        score: null,
+        model: null,
+        promptVersion: null,
+        startedAt: null,
+        completedAt: null,
+        durationMs: null,
+        inputTokens: null,
+        outputTokens: null,
+        architectureJson: null,
+        findings: [],
+        createdAt: now,
+      };
 
-      setMessages((current) => [
-        ...current,
-        {
-          id: nextId("user"),
-          role: "user",
-          content: trimmedPrompt,
-          commitSha: sha || null,
-          createdAt: now,
-        },
-        {
-          id: nextId("assistant"),
-          role: "assistant",
-          analysisId: result.analysisId,
-          prompt: trimmedPrompt,
-          commitSha: sha || null,
-          status: result.status,
-          summary: null,
-          score: null,
-          findingCount: 0,
-          model: null,
-          createdAt: now,
-        },
-      ]);
+      setMessages((current) =>
+        wasViewingHistory
+          ? [userMessage, assistantMessage]
+          : [...current, userMessage, assistantMessage],
+      );
       setPrompt("");
+      setViewError(null);
       onAnalysisQueued?.();
       pushToast({
         title: "Analysis queued",
         description:
-          "The response will appear in this chat when the worker finishes.",
+          "The full response will appear in this chat when the worker finishes.",
         variant: "success",
       });
     } catch (error) {
@@ -248,6 +389,13 @@ export function RepositoryAnalysisChat({
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function startNewChat() {
+    setMessages([]);
+    setViewError(null);
+    setFormError(null);
+    onClearSelection?.();
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -268,6 +416,9 @@ export function RepositoryAnalysisChat({
     }
   }
 
+  const showNewChat =
+    Boolean(selectedAnalysisId) || messages.length > 0 || viewError !== null;
+
   return (
     <Card className="overflow-hidden">
       <CardHeader className="border-b border-border/70 pb-4">
@@ -278,22 +429,44 @@ export function RepositoryAnalysisChat({
               Ask about this repository
             </CardTitle>
             <CardDescription>
-              Chat with the worker about {repositoryName}. Questions and custom
-              analysis tasks are queued and answered here.
+              Chat with the worker about {repositoryName}. Questions, analysis
+              runs, architecture notes, and findings all appear here.
             </CardDescription>
           </div>
-          <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[10px] font-medium text-primary sm:inline-flex">
-            <Sparkles className="size-3" />
-            AI worker
-          </span>
+          <div className="flex shrink-0 items-center gap-2">
+            {showNewChat ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={startNewChat}
+              >
+                <MessageSquarePlus />
+                New chat
+              </Button>
+            ) : null}
+            <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[10px] font-medium text-primary sm:inline-flex">
+              <Sparkles className="size-3" />
+              AI worker
+            </span>
+          </div>
         </div>
       </CardHeader>
 
       <div
         ref={scrollRef}
-        className="flex h-[440px] flex-col gap-5 overflow-y-auto bg-black/10 px-4 py-5 sm:px-5"
+        className="flex h-[640px] flex-col gap-5 overflow-y-auto bg-black/10 px-4 py-5 sm:px-5"
       >
-        {messages.length === 0 ? (
+        {viewLoading ? (
+          <div className="m-auto flex flex-col items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-5 animate-spin text-primary" />
+            Loading analysis…
+          </div>
+        ) : viewError ? (
+          <div className="m-auto max-w-md rounded-xl border border-rose-500/25 bg-rose-500/[0.06] px-5 py-4 text-center text-sm text-rose-200">
+            {viewError}
+          </div>
+        ) : messages.length === 0 ? (
           <div className="m-auto flex w-full max-w-xl flex-col items-center gap-4 py-4 text-center">
             <span className="flex size-11 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 text-primary shadow-[0_0_28px_-12px_var(--primary)]">
               <Bot className="size-5" />
@@ -439,6 +612,7 @@ function AssistantChatMessage({
   defaultBranch: string;
 }) {
   const active = isActiveStatus(message.status);
+  const hasArchitecture = hasArchitectureData(message.architectureJson);
 
   return (
     <div className="flex items-start gap-3">
@@ -450,8 +624,8 @@ function AssistantChatMessage({
         )}
       </span>
 
-      <div className="min-w-0 max-w-[88%] flex-1 space-y-2">
-        <div className="rounded-2xl rounded-tl-md border border-border bg-card px-4 py-3 shadow-[0_8px_30px_-24px_rgba(0,0,0,0.9)]">
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="rounded-2xl rounded-tl-md border border-border bg-card p-3 shadow-[0_8px_30px_-24px_rgba(0,0,0,0.9)] sm:p-4">
           {active ? (
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <StatusBadge status={message.status} />
@@ -467,13 +641,87 @@ function AssistantChatMessage({
               ) : null}
             </div>
           ) : message.status === "COMPLETED" ? (
-            <p className="text-sm leading-relaxed whitespace-pre-wrap text-zinc-200">
-              {message.summary || "No response was returned."}
-            </p>
+            <div className="space-y-5">
+              <p className="text-sm leading-relaxed whitespace-pre-wrap text-zinc-200">
+                {message.summary || "No response was returned."}
+              </p>
+
+              {hasArchitecture ? (
+                <section className="space-y-3 border-t border-border/70 pt-4">
+                  <h4 className="flex items-center gap-2 text-xs font-semibold tracking-wider text-primary/90 uppercase">
+                    <Braces className="size-3.5" />
+                    Architecture overview
+                  </h4>
+                  <ArchitectureView data={message.architectureJson} />
+                </section>
+              ) : null}
+
+              {message.findings.length > 0 ? (
+                <section className="space-y-3 border-t border-border/70 pt-4">
+                  <h4 className="flex items-center gap-2 text-xs font-semibold tracking-wider text-primary/90 uppercase">
+                    <ShieldAlert className="size-3.5" />
+                    Findings
+                    <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium tracking-normal text-muted-foreground normal-case">
+                      {message.findings.length}
+                    </span>
+                  </h4>
+                  <FindingsList findings={message.findings} />
+                </section>
+              ) : null}
+
+              <section className="space-y-3 border-t border-border/70 pt-4">
+                <h4 className="flex items-center gap-2 text-xs font-semibold tracking-wider text-primary/90 uppercase">
+                  <Info className="size-3.5" />
+                  Run details
+                </h4>
+                <MetaGrid
+                  items={[
+                    {
+                      label: "Score",
+                      value:
+                        message.score !== null
+                          ? `${formatScore(message.score)} / 100`
+                          : "—",
+                    },
+                    {
+                      label: "Model",
+                      value: message.model ?? "—",
+                      mono: true,
+                    },
+                    {
+                      label: "Prompt version",
+                      value: message.promptVersion ?? "—",
+                      mono: true,
+                    },
+                    {
+                      label: "Duration",
+                      value: formatDuration(message.durationMs),
+                    },
+                    {
+                      label: "Completed",
+                      value: formatDateTime(message.completedAt),
+                    },
+                    {
+                      label: "Input tokens",
+                      value: formatNumber(message.inputTokens),
+                    },
+                    {
+                      label: "Output tokens",
+                      value: formatNumber(message.outputTokens),
+                    },
+                    {
+                      label: "Commit",
+                      value: formatSha(message.commitSha, 12),
+                      mono: true,
+                    },
+                  ]}
+                />
+              </section>
+            </div>
           ) : message.status === "FAILED" ? (
             <p className="text-sm leading-relaxed text-rose-200">
-              The worker could not complete this analysis. Open the run to
-              inspect it and try again.
+              The worker could not complete this analysis. Check the worker logs
+              and try again.
             </p>
           ) : (
             <p className="text-sm leading-relaxed text-muted-foreground">
@@ -489,19 +737,12 @@ function AssistantChatMessage({
           ) : null}
           {message.status === "COMPLETED" ? (
             <span>
-              {message.findingCount}{" "}
-              {message.findingCount === 1 ? "finding" : "findings"}
+              {message.findings.length}{" "}
+              {message.findings.length === 1 ? "finding" : "findings"}
             </span>
           ) : null}
           {message.model ? <span>{message.model}</span> : null}
           <span>{formatRelativeTime(message.createdAt)}</span>
-          <Link
-            href={`/analyses/${message.analysisId}`}
-            className="inline-flex items-center gap-1 text-primary transition-colors hover:text-primary/80"
-          >
-            Open run
-            <ExternalLink className="size-2.5" />
-          </Link>
         </div>
       </div>
     </div>
