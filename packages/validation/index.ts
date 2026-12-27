@@ -92,7 +92,10 @@ export const userSchema = z.object({
   updatedAt: dateSchema,
 });
 export const createUserSchema = userInput;
-export const updateUserSchema = userInput.omit({ id: true }).partial();
+export const updateUserSchema = userInput
+  .omit({ id: true })
+  .partial()
+  .extend({ emailVerified: z.boolean().optional() });
 
 // ---------------------------------------------------------------------------
 // Application models
@@ -214,7 +217,8 @@ export const repositoryAnalysisSchema = z.object({
 export const createRepositoryAnalysisSchema = repositoryAnalysisInput;
 export const updateRepositoryAnalysisSchema = repositoryAnalysisInput
   .omit({ userId: true, repoId: true, commitSha: true })
-  .partial();
+  .partial()
+  .extend({ status: analysisStatusSchema.optional() });
 
 // PullRequest
 const pullRequestInput = z.object({
@@ -248,7 +252,8 @@ export const pullRequestSchema = z.object({
 export const createPullRequestSchema = pullRequestInput;
 export const updatePullRequestSchema = pullRequestInput
   .omit({ repoId: true, prId: true, number: true })
-  .partial();
+  .partial()
+  .extend({ state: pullRequestStateSchema.optional() });
 
 // PullRequestReview
 const pullRequestReviewInput = z.object({
@@ -278,7 +283,8 @@ export const pullRequestReviewSchema = z.object({
 export const createPullRequestReviewSchema = pullRequestReviewInput;
 export const updatePullRequestReviewSchema = pullRequestReviewInput
   .omit({ pullRequestId: true, headSha: true })
-  .partial();
+  .partial()
+  .extend({ status: reviewStatusSchema.optional() });
 
 // ReviewFinding
 const reviewFindingInput = z.object({
