@@ -8,6 +8,7 @@ import {
   mock,
   spyOn,
 } from "bun:test";
+import { generateKeyPairSync } from "node:crypto";
 import type { Server } from "node:http";
 import { JOB_NAMES } from "validation";
 
@@ -22,6 +23,8 @@ const prismaMock = {
   githubInstallation: {
     findMany: mock(),
     findFirst: mock(),
+    findUnique: mock(),
+    upsert: mock(),
   },
   repository: {
     findMany: mock(),
@@ -86,7 +89,30 @@ let server: Server;
 let baseUrl: string;
 const consoleErrorSpy = spyOn(console, "error").mockImplementation(() => {});
 
+const originalFetch = globalThis.fetch;
+const originalGithubEnv = {
+  GITHUB_APP_ID: process.env.GITHUB_APP_ID,
+  GITHUB_APP_PRIVATE_KEY: process.env.GITHUB_APP_PRIVATE_KEY,
+  GITHUB_APP_PRIVATE_KEY_PATH: process.env.GITHUB_APP_PRIVATE_KEY_PATH,
+  GITHUB_APP_SLUG: process.env.GITHUB_APP_SLUG,
+  GITHUB_API_BASE_URL: process.env.GITHUB_API_BASE_URL,
+  BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
+  WEB_ORIGIN: process.env.WEB_ORIGIN,
+};
+
 beforeAll(async () => {
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  process.env.GITHUB_APP_ID = "6418517";
+  process.env.GITHUB_APP_PRIVATE_KEY = privateKey.export({
+    type: "pkcs8",
+    format: "pem",
+  });
+  delete process.env.GITHUB_APP_PRIVATE_KEY_PATH;
+  process.env.GITHUB_APP_SLUG = "onedev-test";
+  process.env.GITHUB_API_BASE_URL = "https://api.github.com";
+  process.env.BETTER_AUTH_SECRET = "test-state-secret";
+  process.env.WEB_ORIGIN = "http://localhost:3000";
+
   const app = createApp();
 
   await new Promise<void>((resolve) => {
@@ -104,6 +130,15 @@ beforeAll(async () => {
 
 afterAll(async () => {
   consoleErrorSpy.mockRestore();
+  globalThis.fetch = originalFetch;
+
+  for (const [key, value] of Object.entries(originalGithubEnv)) {
+    if (value === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = value;
+    }
+  }
 
   await new Promise<void>((resolve, reject) => {
     server.close((error) => {
@@ -167,6 +202,7 @@ async function request(
     userId?: string;
     body?: unknown;
     rawBody?: string;
+    redirect?: "follow" | "manual" | "error";
   } = {},
 ) {
   const headers: Record<string, string> = {};
@@ -185,10 +221,11 @@ async function request(
     body = JSON.stringify(options.body);
   }
 
-  const response = await fetch(`${baseUrl}${path}`, {
+  const response = await originalFetch(`${baseUrl}${path}`, {
     method,
     headers,
     body,
+    redirect: options.redirect ?? "follow",
   });
 
   const text = await response.text();
@@ -206,6 +243,7 @@ async function request(
     status: response.status,
     body: parsed,
     text,
+    location: response.headers.get("location"),
   };
 }
 
@@ -236,6 +274,7 @@ describe("app and authentication", () => {
 
   const protectedRoutes = [
     ["GET", "/api/v1/installations"],
+    ["POST", "/api/v1/installations/github/install"],
     ["POST", `/api/v1/installations/${RESOURCE_ID}/sync`],
     ["GET", "/api/v1/repositories"],
     ["GET", `/api/v1/repositories/${RESOURCE_ID}`],
@@ -387,6 +426,260 @@ describe("installations", () => {
     expect(response.body.message).toBe("Validation failed");
     expect(prismaMock.githubInstallation.findFirst).not.toHaveBeenCalled();
     expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it("creates a GitHub App install URL with signed user state", async () => {
+    const response = await request(
+      "POST",
+      "/api/v1/installations/github/install",
+      { userId: TEST_USER_ID },
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.message).toBe("GitHub App installation URL created");
+
+    const url = new URL(response.body.url);
+    expect(url.origin).toBe("https://github.com");
+    expect(url.pathname).toBe("/apps/onedev-test/installations/new");
+    expect(url.searchParams.get("state")).toBeTruthy();
+    expect(url.searchParams.get("state")?.split(".")).toHaveLength(2);
+  });
+
+  it("looks up the GitHub App slug when GITHUB_APP_SLUG is not configured", async () => {
+    const previousSlug = process.env.GITHUB_APP_SLUG;
+    delete process.env.GITHUB_APP_SLUG;
+
+    const githubRequests: string[] = [];
+    globalThis.fetch = (async (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+
+      if (url.startsWith("https://api.github.com/")) {
+        githubRequests.push(url);
+        return Response.json({ slug: "resolved-slug" });
+      }
+
+      return originalFetch(input, init);
+    }) as typeof fetch;
+
+    try {
+      const response = await request(
+        "POST",
+        "/api/v1/installations/github/install",
+        { userId: TEST_USER_ID },
+      );
+
+      expect(response.status).toBe(200);
+      expect(new URL(response.body.url).pathname).toBe(
+        "/apps/resolved-slug/installations/new",
+      );
+      expect(githubRequests).toEqual(["https://api.github.com/app"]);
+    } finally {
+      globalThis.fetch = originalFetch;
+      process.env.GITHUB_APP_SLUG = previousSlug;
+    }
+  });
+
+  it("handles the GitHub App setup callback, stores the installation, and queues sync", async () => {
+    const installResponse = await request(
+      "POST",
+      "/api/v1/installations/github/install",
+      { userId: TEST_USER_ID },
+    );
+    const state = new URL(installResponse.body.url).searchParams.get("state")!;
+
+    const githubRequests: Array<{ url: string; init?: RequestInit }> = [];
+    globalThis.fetch = (async (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+
+      if (url.startsWith("https://api.github.com/")) {
+        githubRequests.push({ url, init });
+        return Response.json({
+          id: 98765,
+          account: { login: "acme", type: "Organization" },
+        });
+      }
+
+      return originalFetch(input, init);
+    }) as typeof fetch;
+
+    try {
+      prismaMock.githubInstallation.upsert.mockResolvedValue({
+        id: RESOURCE_ID,
+        userId: TEST_USER_ID,
+        installationId: "98765",
+        accountLogin: "acme",
+        accountType: "ORGANIZATION",
+      });
+
+      const query = new URLSearchParams({
+        installation_id: "98765",
+        setup_action: "install",
+        state,
+      });
+      const response = await request(
+        "GET",
+        `/api/v1/installations/github/callback?${query.toString()}`,
+        { redirect: "manual" },
+      );
+
+      expect(response.status).toBe(302);
+      expect(response.location).toBe(
+        "http://localhost:3000/installations?installed=1",
+      );
+      expect(githubRequests).toHaveLength(1);
+      expect(githubRequests[0]!.url).toBe(
+        "https://api.github.com/app/installations/98765",
+      );
+      expect(
+        (githubRequests[0]!.init?.headers as Record<string, string>)
+          .Authorization,
+      ).toMatch(/^Bearer [^.]+\.[^.]+\.[^.]+$/);
+
+      expect(prismaMock.githubInstallation.upsert).toHaveBeenCalledWith({
+        where: { installationId: "98765" },
+        create: {
+          userId: TEST_USER_ID,
+          installationId: "98765",
+          accountLogin: "acme",
+          accountType: "ORGANIZATION",
+        },
+        update: {
+          userId: TEST_USER_ID,
+          accountLogin: "acme",
+          accountType: "ORGANIZATION",
+        },
+      });
+      expect(enqueueMock).toHaveBeenCalledWith(JOB_NAMES.SYNC_INSTALLATION, {
+        githubInstallationId: RESOURCE_ID,
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("handles GitHub-initiated installation updates without state", async () => {
+    globalThis.fetch = (async (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+
+      if (url.startsWith("https://api.github.com/")) {
+        return Response.json({
+          id: 98765,
+          account: { login: "acme-renamed", type: "User" },
+        });
+      }
+
+      return originalFetch(input, init);
+    }) as typeof fetch;
+
+    try {
+      prismaMock.githubInstallation.findUnique.mockResolvedValue({
+        userId: TEST_USER_ID,
+      });
+      prismaMock.githubInstallation.upsert.mockResolvedValue({
+        id: RESOURCE_ID,
+        userId: TEST_USER_ID,
+        installationId: "98765",
+        accountLogin: "acme-renamed",
+        accountType: "USER",
+      });
+
+      const query = new URLSearchParams({
+        installation_id: "98765",
+        setup_action: "update",
+      });
+      const response = await request(
+        "GET",
+        `/api/v1/installations/github/callback?${query.toString()}`,
+        { redirect: "manual" },
+      );
+
+      expect(response.status).toBe(302);
+      expect(response.location).toBe(
+        "http://localhost:3000/installations?installed=1",
+      );
+      expect(prismaMock.githubInstallation.findUnique).toHaveBeenCalledWith({
+        where: { installationId: "98765" },
+        select: { userId: true },
+      });
+      expect(prismaMock.githubInstallation.upsert).toHaveBeenCalledWith({
+        where: { installationId: "98765" },
+        create: {
+          userId: TEST_USER_ID,
+          installationId: "98765",
+          accountLogin: "acme-renamed",
+          accountType: "USER",
+        },
+        update: {
+          userId: TEST_USER_ID,
+          accountLogin: "acme-renamed",
+          accountType: "USER",
+        },
+      });
+      expect(enqueueMock).toHaveBeenCalledWith(JOB_NAMES.SYNC_INSTALLATION, {
+        githubInstallationId: RESOURCE_ID,
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("redirects with an error for an invalid GitHub install state", async () => {
+    const query = new URLSearchParams({
+      installation_id: "98765",
+      setup_action: "install",
+      state: "invalid.state",
+    });
+    const response = await request(
+      "GET",
+      `/api/v1/installations/github/callback?${query.toString()}`,
+      { redirect: "manual" },
+    );
+
+    expect(response.status).toBe(302);
+    expect(response.location).toBe(
+      "http://localhost:3000/installations?error=github_install",
+    );
+    expect(prismaMock.githubInstallation.upsert).not.toHaveBeenCalled();
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it("redirects with an error when callback query params are invalid", async () => {
+    const response = await request(
+      "GET",
+      "/api/v1/installations/github/callback?installation_id=abc",
+      { redirect: "manual" },
+    );
+
+    expect(response.status).toBe(302);
+    expect(response.location).toBe(
+      "http://localhost:3000/installations?error=github_install",
+    );
+    expect(prismaMock.githubInstallation.upsert).not.toHaveBeenCalled();
   });
 });
 

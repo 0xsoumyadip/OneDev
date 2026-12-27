@@ -8,7 +8,7 @@ Next.js 16 App Router frontend for OneDev. Dark developer dashboard built with T
 | --- | --- |
 | `/` | OAuth-only sign-in (GitHub / Google) and product overview |
 | `/dashboard` | Workspace stats, recent repositories, and recent analyses |
-| `/installations` | GitHub App installations with queued sync action |
+| `/installations` | GitHub App installations with install and queued sync actions |
 | `/repositories` | Searchable repository list |
 | `/repositories/[id]` | Repository details, index job, queue analysis form, analyses list, pull requests |
 | `/analyses/[id]` | Analysis progress, score, summary, custom prompt, architecture, findings |
@@ -48,6 +48,7 @@ Keep auth and API origins aligned:
 - `src/lib/types.ts` mirrors the API response shapes (including serialized `prId` strings and date strings).
 - `src/lib/store/auth-store.ts` wraps the shared `auth/client` Better Auth client with Zustand for session state, social sign-in, and sign-out.
 - `src/lib/store/toast-store.ts` powers transient success/error notifications.
+- `/installations` includes an **Install GitHub App** button that calls `POST /api/v1/installations/github/install` and redirects to GitHub. On return via the setup callback (`?installed=1`), the page shows a toast and reloads the synced installation list.
 - Analysis and review detail pages poll active jobs (`PENDING`, `QUEUED`, `RUNNING`) every 2–2.5 seconds and stop once the job reaches a terminal state.
 - Repository analysis creation asks for a commit SHA plus an optional prompt (1–5000 chars, trimmed). Pull request review creation asks for an optional head SHA plus an optional prompt.
 - Review detail queues `POST /api/v1/reviews/:id/post-github` only for completed reviews and polls until `postedToGithubAt`/`githubReviewId` is recorded.

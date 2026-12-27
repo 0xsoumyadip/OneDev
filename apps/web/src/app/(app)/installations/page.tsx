@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Building2,
   FolderGit2,
+  Loader2,
   PlugZap,
+  Plus,
   RefreshCw,
   User,
 } from "lucide-react";
@@ -24,6 +26,7 @@ import { useAsyncResource } from "@/hooks/use-async-resource";
 import {
   getErrorMessage,
   listInstallations,
+  startGithubInstallation,
   syncInstallation,
 } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -37,6 +40,51 @@ export default function InstallationsPage() {
   );
   const pushToast = useToastStore((state) => state.push);
   const [syncingId, setSyncingId] = useState<string | null>(null);
+  const [installing, setInstalling] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const installed = params.get("installed");
+    const setupError = params.get("error");
+
+    if (!installed && !setupError) return;
+
+    if (installed === "1") {
+      pushToast({
+        title: "GitHub App installed",
+        description:
+          "The installation was linked to your account and repository sync is queued.",
+        variant: "success",
+      });
+    } else if (setupError) {
+      pushToast({
+        title: "GitHub App setup failed",
+        description:
+          setupError === "github_install"
+            ? "OneDev could not complete the GitHub installation callback. Try installing again."
+            : setupError,
+        variant: "error",
+      });
+    }
+
+    window.history.replaceState({}, "", window.location.pathname);
+    void reload();
+  }, [pushToast, reload]);
+
+  async function handleInstall() {
+    setInstalling(true);
+    try {
+      const { url } = await startGithubInstallation();
+      window.location.assign(url);
+    } catch (installError) {
+      pushToast({
+        title: "Unable to start GitHub install",
+        description: getErrorMessage(installError),
+        variant: "error",
+      });
+      setInstalling(false);
+    }
+  }
 
   async function handleSync(installation: GithubInstallation) {
     setSyncingId(installation.id);
@@ -65,16 +113,31 @@ export default function InstallationsPage() {
         title="GitHub installations"
         description="GitHub App installations linked to your account. Sync an installation to pull the latest repository metadata from GitHub."
         actions={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void reload()}
-            disabled={loading}
-          >
-            <RefreshCw className={loading ? "animate-spin" : undefined} />
-            Refresh
-          </Button>
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void reload()}
+              disabled={loading}
+            >
+              <RefreshCw className={loading ? "animate-spin" : undefined} />
+              Refresh
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => void handleInstall()}
+              disabled={installing}
+            >
+              {installing ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <Plus />
+              )}
+              {installing ? "Opening GitHub…" : "Install GitHub App"}
+            </Button>
+          </>
         }
       />
 
@@ -91,7 +154,22 @@ export default function InstallationsPage() {
           <EmptyState
             icon={PlugZap}
             title="No GitHub installations yet"
-            description="Install the OneDev GitHub App on your GitHub account or organization. Installations are created automatically by the GitHub App setup flow and then appear here."
+            description="Install the OneDev GitHub App on your GitHub account or organization. After you approve access, GitHub redirects back to OneDev and repositories are synced automatically."
+            action={
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => void handleInstall()}
+                disabled={installing}
+              >
+                {installing ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <Plus />
+                )}
+                {installing ? "Opening GitHub…" : "Install GitHub App"}
+              </Button>
+            }
           />
           <Card>
             <CardHeader>

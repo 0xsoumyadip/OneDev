@@ -11,6 +11,7 @@ import {
   listInstallations,
   listRepositoryPullRequests,
   postReviewToGithub,
+  startGithubInstallation,
   syncInstallation,
 } from "../src/lib/api";
 
@@ -91,6 +92,25 @@ describe("web API client", () => {
     expect(requests[0]!.init?.method).toBe("POST");
     expect(requests[0]!.init?.body).toBeUndefined();
     expect(result.jobId).toBe("job-1");
+  });
+
+  test("starts the GitHub App installation flow", async () => {
+    const requests = mockFetch(() =>
+      jsonResponse({
+        success: true,
+        message: "GitHub App installation URL created",
+        url: "https://github.com/apps/onedev/installations/new?state=signed",
+      }),
+    );
+
+    const result = await startGithubInstallation();
+
+    expect(requests[0]!.url).toBe("/api/v1/installations/github/install");
+    expect(requests[0]!.init?.method).toBe("POST");
+    expect(requests[0]!.init?.credentials).toBe("include");
+    expect(result.url).toBe(
+      "https://github.com/apps/onedev/installations/new?state=signed",
+    );
   });
 
   test("gets a repository and returns the repository object", async () => {

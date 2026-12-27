@@ -107,6 +107,17 @@ export async function syncInstallation(id: string): Promise<{ jobId: string }> {
   return { jobId: data.jobId };
 }
 
+export async function startGithubInstallation(): Promise<{ url: string }> {
+  const data = await request<{
+    success: boolean;
+    message: string;
+    url: string;
+  }>("/installations/github/install", {
+    method: "POST",
+  });
+  return { url: data.url };
+}
+
 export async function listRepositories(): Promise<Repository[]> {
   const data = await request<{
     success: boolean;

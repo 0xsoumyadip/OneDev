@@ -29,6 +29,8 @@ Copy `.env.example` to `.env` and fill in:
 - `GITHUB_APP_ID` + `GITHUB_APP_PRIVATE_KEY` (or `GITHUB_APP_PRIVATE_KEY_PATH`)
 - `SARVAM_API_KEY` (optional overrides: `SARVAM_MODEL`, `SARVAM_BASE_URL`, token limits and retry settings)
 
+The same GitHub App credentials (`GITHUB_APP_ID`, private key, optional `GITHUB_APP_SLUG`) must also be configured in `apps/api/.env` for the install/callback flow. See `apps/api/README.md` for the GitHub App Setup URL and permissions.
+
 The worker calls Sarvam AI at `POST {SARVAM_BASE_URL}/chat/completions` with the `api-subscription-key` header. The default model is `sarvam-105b`.
 
 Apply the database migration that adds GitHub posting fields to `PullRequestReview`:

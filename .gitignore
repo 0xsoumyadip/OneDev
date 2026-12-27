@@ -26,7 +26,7 @@ coverage
 out/
 build
 dist
-
+onedev-local.2026-12-27.private-key.pem
 
 # Debug
 npm-debug.log*

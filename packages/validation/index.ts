@@ -28,6 +28,13 @@ const optionalPromptSchema = z.string().trim().min(1).max(5000);
 export const idParamSchema = z.object({
   id: uuidSchema
 });
+export const githubInstallCallbackQuerySchema = z.object({
+  installation_id: z
+    .string()
+    .regex(/^\d+$/, "Must be a numeric GitHub installation ID"),
+  setup_action: z.enum(["install", "update"]).optional(),
+  state: z.string().min(1).optional(),
+});
 export const indexRepositoryBodySchema = z.strictObject({
   commitSha: shaSchema.optional(),
 });

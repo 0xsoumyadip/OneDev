@@ -15,6 +15,7 @@ import {
   findingSeveritySchema,
   githubAccountSchema,
   githubAccountTypeSchema,
+  githubInstallCallbackQuerySchema,
   githubInstallationSchema,
   idParamSchema,
   indexRepositoryBodySchema,
@@ -56,6 +57,50 @@ describe("idParamSchema", () => {
 });
 
 describe("request body schemas", () => {
+  it("validates githubInstallCallbackQuerySchema", () => {
+    expect(
+      githubInstallCallbackQuerySchema.parse({
+        installation_id: "123456",
+        setup_action: "install",
+        state: "signed-state",
+      }),
+    ).toEqual({
+      installation_id: "123456",
+      setup_action: "install",
+      state: "signed-state",
+    });
+    expect(
+      githubInstallCallbackQuerySchema.parse({
+        installation_id: "123456",
+        state: "signed-state",
+      }),
+    ).toEqual({ installation_id: "123456", state: "signed-state" });
+    expect(
+      githubInstallCallbackQuerySchema.parse({
+        installation_id: "123456",
+        setup_action: "update",
+      }),
+    ).toEqual({ installation_id: "123456", setup_action: "update" });
+    expect(
+      githubInstallCallbackQuerySchema.safeParse({
+        installation_id: "abc",
+        state: "signed-state",
+      }).success,
+    ).toBe(false);
+    expect(
+      githubInstallCallbackQuerySchema.safeParse({
+        installation_id: "123456",
+        setup_action: "request",
+        state: "signed-state",
+      }).success,
+    ).toBe(false);
+    expect(
+      githubInstallCallbackQuerySchema.safeParse({
+        state: "signed-state",
+      }).success,
+    ).toBe(false);
+  });
+
   it("validates indexRepositoryBodySchema", () => {
     expect(indexRepositoryBodySchema.parse({})).toEqual({});
     expect(indexRepositoryBodySchema.parse({ commitSha: SHA })).toEqual({
