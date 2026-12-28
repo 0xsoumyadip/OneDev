@@ -15,7 +15,6 @@ import { EmptyState, ErrorPanel, ListSkeleton } from "@/components/feedback";
 import { PageHeader } from "@/components/page-header";
 import { VisibilityBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAsyncResource } from "@/hooks/use-async-resource";
 import { listRepositories } from "@/lib/api";
@@ -77,9 +76,9 @@ export default function RepositoriesPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Codebases"
+        eyebrow="Workspace"
         title="Repositories"
-        description="Repositories imported from your GitHub App installations. Open a repository to index it, run architecture analyses with a custom prompt, and review its pull requests."
+        description="Repositories imported from your GitHub App installations. Open one to index it, run architecture analyses with a custom prompt, and review its pull requests."
         actions={
           <Button
             type="button"
@@ -137,8 +136,8 @@ export default function RepositoriesPage() {
           </div>
 
           {filtered.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-card/40 px-6 py-10 text-center">
-              <p className="text-sm font-medium text-foreground">
+            <div className="rounded-lg border border-dashed border-border bg-card/30 px-6 py-10 text-center">
+              <p className="text-[13px] font-medium text-foreground">
                 No repositories match “{query.trim()}”
               </p>
               <button
@@ -150,59 +149,72 @@ export default function RepositoriesPage() {
               </button>
             </div>
           ) : (
-            <div className="grid gap-3 lg:grid-cols-2">
-              {filtered.map((repository) => (
-                <Link
-                  key={repository.id}
-                  href={`/repositories/${repository.id}`}
-                  className="group block outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-xl"
-                >
-                  <Card className="h-full gap-3 transition-colors group-hover:border-primary/30 group-hover:bg-card">
-                    <CardContent className="flex h-full flex-col gap-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-black/30 text-muted-foreground transition-colors group-hover:border-primary/25 group-hover:text-primary">
-                            <FolderGit2 className="size-4" />
-                          </span>
-                          <h2 className="truncate text-sm font-semibold text-foreground group-hover:text-primary">
-                            {repository.name}
-                          </h2>
-                        </div>
+            <div className="overflow-hidden rounded-lg border border-border bg-card">
+              <div className="divide-y divide-border">
+                {filtered.map((repository) => (
+                  <Link
+                    key={repository.id}
+                    href={`/repositories/${repository.id}`}
+                    className="group flex items-center gap-3 px-4 py-3.5 transition-colors outline-none hover:bg-accent/40 focus-visible:bg-accent/40"
+                  >
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-secondary/50 text-muted-foreground transition-colors group-hover:text-primary">
+                      <FolderGit2 className="size-4" />
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate text-[13px] font-medium text-foreground group-hover:text-primary">
+                          {repository.name}
+                        </p>
                         <VisibilityBadge visibility={repository.visibility} />
                       </div>
-
-                      <p className="line-clamp-2 min-h-10 text-xs leading-relaxed text-muted-foreground">
+                      <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
                         {repository.description ||
                           "No description provided for this repository."}
                       </p>
-
-                      <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/70 pt-3">
-                        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                          {repository.language ? (
-                            <span className="inline-flex items-center gap-1.5">
-                              <span
-                                className={cn(
-                                  "size-2 rounded-full",
-                                  languageDotClass(repository.language),
-                                )}
-                              />
-                              {repository.language}
-                            </span>
-                          ) : null}
-                          <span className="inline-flex items-center gap-1 font-mono">
-                            <GitBranch className="size-3" />
-                            {repository.defaultBranch}
+                      <div className="mt-1 flex items-center gap-3 text-[11px] text-muted-foreground md:hidden">
+                        {repository.language ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              className={cn(
+                                "size-1.5 rounded-full",
+                                languageDotClass(repository.language),
+                              )}
+                            />
+                            {repository.language}
                           </span>
-                          <span>
-                            Updated {formatRelativeTime(repository.updatedAt)}
-                          </span>
-                        </div>
-                        <ChevronRight className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                        ) : null}
+                        <span>
+                          Updated {formatRelativeTime(repository.updatedAt)}
+                        </span>
                       </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              ))}
+                    </div>
+
+                    <div className="hidden items-center gap-4 text-[11px] text-muted-foreground md:flex">
+                      {repository.language ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            className={cn(
+                              "size-1.5 rounded-full",
+                              languageDotClass(repository.language),
+                            )}
+                          />
+                          {repository.language}
+                        </span>
+                      ) : null}
+                      <span className="inline-flex items-center gap-1 font-mono">
+                        <GitBranch className="size-3" />
+                        {repository.defaultBranch}
+                      </span>
+                      <span className="whitespace-nowrap">
+                        Updated {formatRelativeTime(repository.updatedAt)}
+                      </span>
+                    </div>
+
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                  </Link>
+                ))}
+              </div>
             </div>
           )}
         </>

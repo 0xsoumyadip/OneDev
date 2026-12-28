@@ -7,17 +7,14 @@ import {
   BookOpen,
   Clock3,
   FolderGit2,
-  Globe,
-  Lock,
   PlugZap,
-  Plus,
   RefreshCw,
   Sparkles,
 } from "lucide-react";
 
 import { EmptyState, ErrorPanel } from "@/components/feedback";
 import { PageHeader } from "@/components/page-header";
-import { StatCard } from "@/components/stat-card";
+import { Stat } from "@/components/stat-card";
 import { StatusBadge, VisibilityBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,16 +31,9 @@ import {
   listRepositories,
   listRepositoryAnalyses,
 } from "@/lib/api";
-import {
-  formatRelativeTime,
-  formatScore,
-  formatSha,
-} from "@/lib/format";
+import { formatRelativeTime, formatScore, formatSha } from "@/lib/format";
 import { useAuthStore } from "@/lib/store/auth-store";
-import type {
-  Repository,
-  RepositoryAnalysisSummary,
-} from "@/lib/types";
+import type { Repository, RepositoryAnalysisSummary } from "@/lib/types";
 
 interface ActivityItem {
   analysis: RepositoryAnalysisSummary;
@@ -127,9 +117,9 @@ export default function DashboardPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Workspace overview"
+        eyebrow="Workspace"
         title={`Welcome back, ${firstName}`}
-        description="Track connected installations, repositories, and the latest AI analysis activity across your workspace."
+        description="Track connected installations, repositories, and the latest analysis activity across your workspace."
         actions={
           <>
             <Button
@@ -153,81 +143,77 @@ export default function DashboardPage() {
       />
 
       {error ? (
-        <div className="mb-6">
+        <div className="mb-4">
           <ErrorPanel message={error} onRetry={retryAll} />
         </div>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {loading
-          ? Array.from({ length: 4 }).map((_, index) => (
-              <div
-                key={index}
-                className="rounded-xl border border-border bg-card/80 p-5"
-              >
-                <Skeleton className="h-3 w-24" />
-                <Skeleton className="mt-3 h-7 w-16" />
-              </div>
-            ))
-          : (
-            <>
-              <StatCard
-                label="Installations"
-                value={stats.installations}
-                hint="GitHub App connections"
-                icon={PlugZap}
-                accent="emerald"
-              />
-              <StatCard
-                label="Repositories"
-                value={stats.repositories}
-                hint="Available for analysis"
-                icon={FolderGit2}
-                accent="sky"
-              />
-              <StatCard
-                label="Private repos"
-                value={stats.privateRepos}
-                hint="Visible only to your installation"
-                icon={Lock}
-                accent="amber"
-              />
-              <StatCard
-                label="Public repos"
-                value={stats.publicRepos}
-                hint="Open source repositories"
-                icon={Globe}
-                accent="violet"
-              />
-            </>
-          )}
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
+        {loading ? (
+          Array.from({ length: 4 }).map((_, index) => (
+            <div key={index} className="bg-card p-4">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="mt-2 h-6 w-12" />
+            </div>
+          ))
+        ) : (
+          <>
+            <Stat
+              label="Installations"
+              value={stats.installations}
+              hint="GitHub App connections"
+            />
+            <Stat
+              label="Repositories"
+              value={stats.repositories}
+              hint="Available for analysis"
+            />
+            <Stat
+              label="Private repos"
+              value={stats.privateRepos}
+              hint="Visible to your installation"
+            />
+            <Stat
+              label="Public repos"
+              value={stats.publicRepos}
+              hint="Open source repositories"
+            />
+          </>
+        )}
       </div>
 
       {hasOnboardingState ? (
-        <div className="mt-6">
-          <EmptyState
-            icon={Sparkles}
-            title="Get started with OneDev"
-            description="Connect the GitHub App to import repositories. From there you can run architecture analyses, review pull requests, and post findings back to GitHub."
-            action={
-              <Button asChild size="sm">
-                <Link href="/installations">
-                  <PlugZap />
-                  View installations
-                </Link>
-              </Button>
-            }
-          />
-        </div>
+        <Card className="mt-4">
+          <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-secondary/50 text-primary">
+                <Sparkles className="size-4" />
+              </span>
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">
+                  Connect your first repository
+                </h2>
+                <p className="mt-1 max-w-lg text-[13px] leading-relaxed text-muted-foreground">
+                  Install the OneDev GitHub App to import repositories. From
+                  there you can run architecture analyses, review pull requests,
+                  and post findings back to GitHub.
+                </p>
+              </div>
+            </div>
+            <Button asChild size="sm" className="shrink-0">
+              <Link href="/installations">
+                <PlugZap />
+                Install GitHub App
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
       ) : (
-        <div className="mt-6 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+        <div className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
           <Card>
             <CardHeader className="flex-row items-start justify-between gap-3">
               <div className="space-y-1">
-                <CardTitle>
-                  <FolderGit2 className="size-4 text-primary" />
-                  Recent repositories
-                </CardTitle>
+                <CardTitle>Recent repositories</CardTitle>
                 <CardDescription>
                   Most recently updated repositories in your workspace.
                 </CardDescription>
@@ -261,19 +247,19 @@ export default function DashboardPage() {
                   }
                 />
               ) : (
-                <div className="divide-y divide-border/70">
+                <div className="divide-y divide-border">
                   {repositories.data!.slice(0, 5).map((repository) => (
                     <Link
                       key={repository.id}
                       href={`/repositories/${repository.id}`}
-                      className="group flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                      className="group flex items-center gap-3 py-3 first:pt-0 last:pb-0 focus-visible:bg-accent/40"
                     >
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-black/30 text-muted-foreground transition-colors group-hover:border-primary/30 group-hover:text-primary">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-secondary/50 text-muted-foreground transition-colors group-hover:text-primary">
                         <FolderGit2 className="size-4" />
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <p className="truncate text-sm font-medium text-foreground group-hover:text-primary">
+                          <p className="truncate text-[13px] font-medium text-foreground group-hover:text-primary">
                             {repository.name}
                           </p>
                           <VisibilityBadge visibility={repository.visibility} />
@@ -283,9 +269,9 @@ export default function DashboardPage() {
                             `${repository.language ?? "Repository"} · ${repository.defaultBranch}`}
                         </p>
                       </div>
-                      <div className="hidden shrink-0 text-right text-[11px] text-muted-foreground sm:block">
-                        <p>Updated {formatRelativeTime(repository.updatedAt)}</p>
-                      </div>
+                      <span className="hidden shrink-0 text-[11px] text-muted-foreground sm:block">
+                        {formatRelativeTime(repository.updatedAt)}
+                      </span>
                     </Link>
                   ))}
                 </div>
@@ -295,10 +281,7 @@ export default function DashboardPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>
-                <Sparkles className="size-4 text-primary" />
-                Recent analyses
-              </CardTitle>
+              <CardTitle>Recent analyses</CardTitle>
               <CardDescription>
                 Latest queued and completed repository analyses.
               </CardDescription>
@@ -325,15 +308,15 @@ export default function DashboardPage() {
                   }
                 />
               ) : (
-                <div className="divide-y divide-border/70">
+                <div className="divide-y divide-border">
                   {activity.map(({ analysis, repository }) => (
                     <Link
                       key={analysis.id}
                       href={`/repositories/${repository.id}?analysis=${analysis.id}`}
-                      className="group flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                      className="group flex items-center gap-3 py-3 first:pt-0 last:pb-0 focus-visible:bg-accent/40"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-foreground group-hover:text-primary">
+                        <p className="truncate text-[13px] font-medium text-foreground group-hover:text-primary">
                           {repository.name}
                         </p>
                         <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
@@ -357,23 +340,6 @@ export default function DashboardPage() {
           </Card>
         </div>
       )}
-
-      {!loading && !error && !hasOnboardingState ? (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link href="/installations">
-              <PlugZap />
-              Manage installations
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/repositories">
-              <Plus />
-              Run a new analysis
-            </Link>
-          </Button>
-        </div>
-      ) : null}
     </div>
   );
 }

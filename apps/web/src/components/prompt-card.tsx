@@ -1,5 +1,3 @@
-import { Sparkles } from "lucide-react";
-
 import {
   Card,
   CardContent,
@@ -20,14 +18,11 @@ export function PromptCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <Sparkles className="size-4 text-primary" />
-          Custom task prompt
-        </CardTitle>
+        <CardTitle>Custom prompt</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
-        <p className="border-l-2 border-primary/50 pl-3 text-sm leading-relaxed whitespace-pre-wrap text-zinc-300">
+        <p className="border-l-2 border-primary/40 pl-3 text-[13px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
           {prompt}
         </p>
       </CardContent>

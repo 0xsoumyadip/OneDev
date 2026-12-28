@@ -9,10 +9,8 @@ import {
   GitBranch,
   GitCommitHorizontal,
   GitPullRequest,
-  ListChecks,
   Loader2,
   RefreshCw,
-  ScrollText,
 } from "lucide-react";
 
 import {
@@ -93,9 +91,7 @@ export default function PullRequestDetailPage() {
 
     const trimmedPrompt = prompt.trim();
     if (trimmedPrompt.length > PROMPT_MAX_LENGTH) {
-      setFormError(
-        `Prompt must be ${PROMPT_MAX_LENGTH} characters or fewer.`,
-      );
+      setFormError(`Prompt must be ${PROMPT_MAX_LENGTH} characters or fewer.`);
       return;
     }
 
@@ -166,9 +162,7 @@ export default function PullRequestDetailPage() {
         backLabel={repository.name}
         title={
           <span>
-            <span className="text-muted-foreground">
-              #{pullRequest.number}
-            </span>{" "}
+            <span className="text-muted-foreground">#{pullRequest.number}</span>{" "}
             {pullRequest.title}
           </span>
         }
@@ -195,7 +189,7 @@ export default function PullRequestDetailPage() {
                 rel="noopener noreferrer"
               >
                 <ExternalLink />
-                Open on GitHub
+                GitHub
               </a>
             </Button>
             <Button
@@ -218,75 +212,67 @@ export default function PullRequestDetailPage() {
         </div>
       ) : null}
 
-      <Card className="mb-4">
-        <CardContent>
-          <MetaGrid
-            items={[
-              {
-                label: "Source branch",
-                mono: true,
-                value: (
-                  <span className="inline-flex items-center gap-1.5">
-                    <GitBranch className="size-3.5 text-muted-foreground" />
-                    {pullRequest.sourceBranch}
-                  </span>
-                ),
-              },
-              {
-                label: "Target branch",
-                mono: true,
-                value: repository.defaultBranch,
-              },
-              {
-                label: "Head commit",
-                mono: true,
-                value: formatSha(pullRequest.headSha, 12),
-              },
-              {
-                label: "Base commit",
-                mono: true,
-                value: formatSha(pullRequest.baseSha, 12),
-              },
-              {
-                label: "Created",
-                value: formatDateTime(pullRequest.createdAt),
-              },
-              {
-                label: "Updated",
-                value: formatDateTime(pullRequest.updatedAt),
-              },
-              {
-                label: "Reviews",
-                value: reviews.length,
-              },
-            ]}
-          />
-        </CardContent>
-      </Card>
+      <div className="mb-4 rounded-lg border border-border bg-card px-4 py-3.5">
+        <MetaGrid
+          items={[
+            {
+              label: "Source branch",
+              mono: true,
+              value: (
+                <span className="inline-flex items-center gap-1.5">
+                  <GitBranch className="size-3.5 text-muted-foreground" />
+                  {pullRequest.sourceBranch}
+                </span>
+              ),
+            },
+            {
+              label: "Target branch",
+              mono: true,
+              value: repository.defaultBranch,
+            },
+            {
+              label: "Head commit",
+              mono: true,
+              value: formatSha(pullRequest.headSha, 12),
+            },
+            {
+              label: "Base commit",
+              mono: true,
+              value: formatSha(pullRequest.baseSha, 12),
+            },
+            {
+              label: "Created",
+              value: formatDateTime(pullRequest.createdAt),
+            },
+            {
+              label: "Updated",
+              value: formatDateTime(pullRequest.updatedAt),
+            },
+            {
+              label: "Reviews",
+              value: reviews.length,
+            },
+          ]}
+        />
+      </div>
 
       <Card className="mb-4">
         <CardHeader>
-          <CardTitle>
-            <ScrollText className="size-4 text-primary" />
-            Description
-          </CardTitle>
+          <CardTitle>Description</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm leading-relaxed whitespace-pre-wrap text-zinc-300">
+          <p className="text-[13px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
             {pullRequest.description ||
               "No description was provided for this pull request."}
           </p>
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
         <Card>
           <CardHeader className="flex-row items-start justify-between gap-3">
             <div className="space-y-1">
-              <CardTitle>
-                <ListChecks className="size-4 text-primary" />
-                Reviews
-              </CardTitle>
+              <CardTitle>Reviews</CardTitle>
               <CardDescription>
                 AI reviews queued for this pull request, newest first. Active
                 reviews refresh automatically.
@@ -304,12 +290,12 @@ export default function PullRequestDetailPage() {
                 description="Queue a review to analyze this pull request's diff and receive findings with a recommendation."
               />
             ) : (
-              <div className="divide-y divide-border/70">
+              <div className="divide-y divide-border">
                 {reviews.map((review) => (
                   <Link
                     key={review.id}
                     href={`/reviews/${review.id}`}
-                    className="group flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                    className="group flex items-center gap-3 py-3 first:pt-0 last:pb-0 focus-visible:bg-accent/40"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -320,14 +306,12 @@ export default function PullRequestDetailPage() {
                           />
                         ) : null}
                         {review.prompt ? (
-                          <Badge variant="outline" className="text-[10px]">
-                            Custom prompt
-                          </Badge>
+                          <Badge variant="outline">Custom prompt</Badge>
                         ) : null}
                         {review.postedToGithubAt ? (
                           <Badge
                             variant="outline"
-                            className="border-emerald-500/25 text-emerald-300"
+                            className="border-success/20 text-success"
                           >
                             Posted
                           </Badge>
@@ -340,9 +324,7 @@ export default function PullRequestDetailPage() {
                           {formatSha(review.headSha, 10)}
                         </span>
                         <span>Score {formatScore(review.score)}</span>
-                        <span>
-                          {review._count?.findings ?? 0} findings
-                        </span>
+                        <span>{review._count?.findings ?? 0} findings</span>
                       </p>
 
                       {review.summary ? (
@@ -355,7 +337,7 @@ export default function PullRequestDetailPage() {
                         </p>
                       )}
                     </div>
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                   </Link>
                 ))}
               </div>
@@ -365,10 +347,7 @@ export default function PullRequestDetailPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>
-              <GitPullRequest className="size-4 text-primary" />
-              Queue pull request review
-            </CardTitle>
+            <CardTitle>Queue a review</CardTitle>
             <CardDescription>
               Review the PR diff with optional custom instructions. The worker
               also uses the latest completed repository analysis when available.
@@ -400,7 +379,7 @@ export default function PullRequestDetailPage() {
                   autoComplete="off"
                 />
                 {formError ? (
-                  <p className="text-[11px] text-rose-300">{formError}</p>
+                  <p className="text-[11px] text-destructive">{formError}</p>
                 ) : (
                   <p className="text-[11px] leading-relaxed text-muted-foreground">
                     Leave blank to review the current PR head commit.
@@ -424,10 +403,10 @@ export default function PullRequestDetailPage() {
                 />
                 <div className="flex items-start justify-between gap-3 text-[11px] text-muted-foreground">
                   <p className="leading-relaxed">
-                    Leave empty for the default PR review. A custom prompt becomes
-                    the primary task; questions and descriptions are answered in
-                    the result, with score, recommendation, and findings as
-                    supporting details when relevant.
+                    Leave empty for the default PR review. A custom prompt
+                    becomes the primary task; questions and descriptions are
+                    answered in the result, with score, recommendation, and
+                    findings as supporting details when relevant.
                   </p>
                   <span className="shrink-0 tabular-nums text-muted-foreground/70">
                     {prompt.length}/{PROMPT_MAX_LENGTH}
@@ -435,11 +414,7 @@ export default function PullRequestDetailPage() {
                 </div>
               </div>
 
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={submitting}
-              >
+              <Button type="submit" className="w-full" disabled={submitting}>
                 {submitting ? (
                   <Loader2 className="animate-spin" />
                 ) : (

@@ -5,13 +5,10 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   BrainCircuit,
-  CheckCircle2,
   Code2,
   GitPullRequest,
   Loader2,
   Send,
-  ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -55,6 +52,27 @@ function GoogleMark({ className }: { className?: string }) {
   );
 }
 
+const features = [
+  {
+    icon: BrainCircuit,
+    title: "Architecture maps",
+    description:
+      "Components, data flow, dependencies, and risks extracted from the actual repository snapshot.",
+  },
+  {
+    icon: GitPullRequest,
+    title: "Pull request reviews",
+    description:
+      "Findings with severity, file and line context, suggested fixes, and a clear recommendation.",
+  },
+  {
+    icon: Send,
+    title: "GitHub-native delivery",
+    description:
+      "Post completed reviews back to GitHub with inline comments where lines exist in the diff.",
+  },
+];
+
 export default function LandingPage() {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
@@ -90,7 +108,7 @@ export default function LandingPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background">
         <Loader2 className="size-5 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Loading OneDev…</p>
+        <p className="text-[13px] text-muted-foreground">Loading OneDev…</p>
       </div>
     );
   }
@@ -99,7 +117,7 @@ export default function LandingPage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background">
         <Loader2 className="size-5 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           Opening your dashboard…
         </p>
       </div>
@@ -109,64 +127,78 @@ export default function LandingPage() {
   const shownError = error ?? callbackError;
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(52,211,153,0.16),transparent_65%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_30%,black,transparent)]"
-      />
-
-      <div className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 sm:px-8">
-        <header className="flex h-20 items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="flex size-9 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary shadow-[0_0_24px_-8px_var(--primary)]">
-              <Code2 className="size-5" />
-            </span>
-            <span className="text-sm font-semibold tracking-tight">
-              OneDev
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-1 text-[11px] text-muted-foreground">
-            <ShieldCheck className="size-3.5 text-primary" />
-            OAuth-only access
+    <div className="flex min-h-screen flex-col bg-background">
+      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary">
+            <Code2 className="size-4" />
           </span>
-        </header>
+          <span className="text-sm font-semibold tracking-tight text-foreground">
+            OneDev
+          </span>
+        </div>
+        <span className="text-[11px] text-muted-foreground">
+          OAuth-only access
+        </span>
+      </header>
 
-        <main className="grid flex-1 items-center gap-12 py-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:py-16">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-              <Sparkles className="size-3.5" />
-              AI-powered repository intelligence
-            </span>
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-5 py-12 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-16">
+        <div>
+          <p className="text-[11px] font-medium text-primary">
+            Repository intelligence for GitHub
+          </p>
+          <h1 className="mt-3 max-w-xl text-3xl leading-[1.1] font-semibold tracking-[-0.02em] text-foreground sm:text-4xl">
+            Understand your codebase. Review every pull request.
+          </h1>
+          <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted-foreground">
+            OneDev maps your repository&apos;s architecture, surfaces concrete
+            issues, and reviews pull requests with custom instructions — then
+            posts findings straight to GitHub.
+          </p>
 
-            <h1 className="mt-6 text-4xl leading-[1.08] font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[56px]">
-              Understand any repo.
-              <span className="block bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 bg-clip-text text-transparent">
-                Review every pull request.
-              </span>
-            </h1>
+          <ul className="mt-8 space-y-4">
+            {features.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <li key={feature.title} className="flex items-start gap-3">
+                  <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground">
+                    <Icon className="size-3.5" />
+                  </span>
+                  <div>
+                    <p className="text-[13px] font-medium text-foreground">
+                      {feature.title}
+                    </p>
+                    <p className="mt-0.5 max-w-md text-xs leading-relaxed text-muted-foreground">
+                      {feature.description}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
 
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              OneDev maps your repository&apos;s architecture, surfaces concrete
-              issues, and reviews pull requests with custom instructions — then
-              posts the findings straight to GitHub.
+        <div className="mx-auto w-full max-w-sm lg:mx-0 lg:justify-self-end">
+          <div className="rounded-xl border border-border bg-card p-6">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
+              Sign in to OneDev
+            </h2>
+            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+              Use your GitHub or Google account to continue.
             </p>
 
-            <div className="mt-8 max-w-md space-y-3">
-              {shownError ? (
-                <div className="flex items-start gap-2 rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-200">
-                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                  <span>Sign in failed: {shownError}</span>
-                </div>
-              ) : null}
+            {shownError ? (
+              <div className="mt-4 flex items-start gap-2 rounded-md border border-destructive/20 bg-destructive/[0.06] px-3 py-2.5 text-xs text-destructive">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                <span>Sign in failed: {shownError}</span>
+              </div>
+            ) : null}
 
+            <div className="mt-6 space-y-2">
               <Button
                 type="button"
                 size="lg"
-                className="h-11 w-full justify-center bg-zinc-100 text-zinc-950 shadow-none hover:bg-white"
+                className="h-10 w-full justify-center bg-zinc-100 text-zinc-950 hover:bg-white"
                 disabled={pending !== null}
                 onClick={() => void handleSignIn("github")}
               >
@@ -182,7 +214,7 @@ export default function LandingPage() {
                 type="button"
                 variant="secondary"
                 size="lg"
-                className="h-11 w-full justify-center"
+                className="h-10 w-full justify-center"
                 disabled={pending !== null}
                 onClick={() => void handleSignIn("google")}
               >
@@ -193,141 +225,19 @@ export default function LandingPage() {
                 )}
                 Continue with Google
               </Button>
-
-              <p className="pt-1 text-center text-xs text-muted-foreground">
-                No passwords or email sign-up. Sign in securely with GitHub or
-                Google.
-              </p>
             </div>
+
+            <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
+              No passwords or email sign-up. Sign in securely with GitHub or
+              Google.
+            </p>
           </div>
+        </div>
+      </main>
 
-          <div className="relative hidden lg:block">
-            <div
-              aria-hidden="true"
-              className="absolute -inset-8 rounded-[2rem] bg-primary/10 blur-3xl"
-            />
-            <div className="relative overflow-hidden rounded-2xl border border-border bg-card/90 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] backdrop-blur">
-              <div className="flex items-center justify-between border-b border-border px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <span className="size-2.5 rounded-full bg-rose-400/80" />
-                  <span className="size-2.5 rounded-full bg-amber-400/80" />
-                  <span className="size-2.5 rounded-full bg-emerald-400/80" />
-                </div>
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  analysis / acme/api-gateway
-                </span>
-              </div>
-
-              <div className="space-y-4 p-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-xs text-muted-foreground">
-                      Repository health
-                    </p>
-                    <p className="mt-1 text-3xl font-semibold tracking-tight text-foreground">
-                      86<span className="text-base text-muted-foreground">/100</span>
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
-                    <CheckCircle2 className="size-3.5" />
-                    Completed
-                  </span>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex justify-between text-[11px] text-muted-foreground">
-                    <span>Architecture &amp; risk score</span>
-                    <span>86%</span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                    <div className="h-full w-[86%] rounded-full bg-gradient-to-r from-emerald-400 to-teal-300" />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-lg border border-border bg-black/25 p-3">
-                    <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
-                      Modules mapped
-                    </p>
-                    <p className="mt-1 text-sm font-medium text-foreground">
-                      14 services
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-border bg-black/25 p-3">
-                    <p className="text-[10px] tracking-wider text-muted-foreground uppercase">
-                      Findings
-                    </p>
-                    <p className="mt-1 text-sm font-medium text-foreground">
-                      6 issues
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-2 rounded-lg border border-border bg-black/25 p-3">
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="rounded-md border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-medium text-rose-300">
-                      HIGH
-                    </span>
-                    <span className="truncate text-zinc-300">
-                      Unbounded retry loop in gateway proxy
-                    </span>
-                  </div>
-                  <p className="font-mono text-[11px] text-muted-foreground">
-                    src/proxy/retry.ts:42
-                  </p>
-                  <div className="flex items-center gap-2 border-t border-border/70 pt-2 text-xs">
-                    <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
-                      MEDIUM
-                    </span>
-                    <span className="truncate text-zinc-300">
-                      Auth middleware duplicates token parsing
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </main>
-
-        <section className="grid gap-3 pb-12 sm:grid-cols-3">
-          {[
-            {
-              icon: BrainCircuit,
-              title: "Architecture maps",
-              description:
-                "Components, data flow, dependencies, entrypoints, and risks extracted from the actual repository snapshot.",
-            },
-            {
-              icon: GitPullRequest,
-              title: "PR reviews",
-              description:
-                "Findings with severity, file and line context, suggested fixes, and an approve or request-changes call.",
-            },
-            {
-              icon: Send,
-              title: "GitHub-native delivery",
-              description:
-                "Post completed reviews back to GitHub with inline comments where lines exist in the diff.",
-            },
-          ].map((feature) => {
-            const Icon = feature.icon;
-            return (
-              <div
-                key={feature.title}
-                className="rounded-xl border border-border bg-card/60 p-4 backdrop-blur-sm"
-              >
-                <Icon className="size-4 text-primary" />
-                <h2 className="mt-3 text-sm font-medium text-foreground">
-                  {feature.title}
-                </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                  {feature.description}
-                </p>
-              </div>
-            );
-          })}
-        </section>
-      </div>
+      <footer className="mx-auto w-full max-w-6xl px-5 pb-8 text-[11px] text-muted-foreground sm:px-8">
+        OneDev · AI-powered repository analysis and pull request reviews
+      </footer>
     </div>
   );
 }

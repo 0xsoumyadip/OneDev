@@ -4,13 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  Calendar,
   CheckCircle2,
   ExternalLink,
   Gauge,
   Loader2,
   RefreshCw,
-  ScrollText,
   Send,
   ShieldAlert,
 } from "lucide-react";
@@ -25,10 +23,7 @@ import { MetaGrid } from "@/components/meta-grid";
 import { PageHeader } from "@/components/page-header";
 import { PromptCard } from "@/components/prompt-card";
 import { RunProgress } from "@/components/run-progress";
-import {
-  RecommendationBadge,
-  StatusBadge,
-} from "@/components/status-badge";
+import { RecommendationBadge, StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,16 +36,8 @@ import {
 } from "@/components/ui/card";
 import { useAsyncResource } from "@/hooks/use-async-resource";
 import { usePoll } from "@/hooks/use-poll";
-import {
-  getErrorMessage,
-  getReview,
-  postReviewToGithub,
-} from "@/lib/api";
-import {
-  formatDateTime,
-  formatScore,
-  formatSha,
-} from "@/lib/format";
+import { getErrorMessage, getReview, postReviewToGithub } from "@/lib/api";
+import { formatDateTime, formatScore, formatSha } from "@/lib/format";
 import { useToastStore } from "@/lib/store/toast-store";
 import { isActiveStatus } from "@/lib/types";
 
@@ -61,21 +48,21 @@ function scoreTone(score: number): {
 } {
   if (score >= 80) {
     return {
-      text: "text-emerald-300",
-      bar: "from-emerald-400 to-teal-300",
+      text: "text-success",
+      bar: "bg-success",
       label: "Strong",
     };
   }
   if (score >= 60) {
     return {
-      text: "text-amber-300",
-      bar: "from-amber-400 to-yellow-300",
+      text: "text-warning",
+      bar: "bg-warning",
       label: "Fair",
     };
   }
   return {
-    text: "text-rose-300",
-    bar: "from-rose-400 to-orange-300",
+    text: "text-destructive",
+    bar: "bg-destructive",
     label: "Needs attention",
   };
 }
@@ -100,11 +87,7 @@ export default function ReviewDetailPage() {
     review?.postedToGithubAt || review?.githubReviewId,
   );
 
-  usePoll(
-    () => reload(),
-    active || (posting && !postedToGithub),
-    2500,
-  );
+  usePoll(() => reload(), active || (posting && !postedToGithub), 2500);
 
   useEffect(() => {
     if (!posting) return;
@@ -113,7 +96,8 @@ export default function ReviewDetailPage() {
       setPosting(false);
       pushToast({
         title: "Review posted to GitHub",
-        description: "The worker finished posting this review to the pull request.",
+        description:
+          "The worker finished posting this review to the pull request.",
         variant: "success",
       });
       return;
@@ -227,7 +211,7 @@ export default function ReviewDetailPage() {
                 rel="noopener noreferrer"
               >
                 <ExternalLink />
-                Open PR on GitHub
+                GitHub
               </a>
             </Button>
             <Button
@@ -257,42 +241,32 @@ export default function ReviewDetailPage() {
             startedAt={review.startedAt}
             subject="review"
           />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  <Calendar className="size-4 text-primary" />
-                  Run details
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <MetaGrid
-                  className="sm:grid-cols-2 lg:grid-cols-2"
-                  items={[
-                    {
-                      label: "Head commit",
-                      value: formatSha(review.headSha, 12),
-                      mono: true,
-                    },
-                    {
-                      label: "Pull request",
-                      value: `#${pullRequest.number}`,
-                      mono: true,
-                    },
-                    {
-                      label: "Created",
-                      value: formatDateTime(review.createdAt),
-                    },
-                    {
-                      label: "Started",
-                      value: formatDateTime(review.startedAt),
-                    },
-                  ]}
-                />
-              </CardContent>
-            </Card>
-            <PromptCard prompt={review.prompt} />
+          <div className="rounded-lg border border-border bg-card px-4 py-3.5">
+            <MetaGrid
+              className="sm:grid-cols-2 lg:grid-cols-4"
+              items={[
+                {
+                  label: "Head commit",
+                  value: formatSha(review.headSha, 12),
+                  mono: true,
+                },
+                {
+                  label: "Pull request",
+                  value: `#${pullRequest.number}`,
+                  mono: true,
+                },
+                {
+                  label: "Created",
+                  value: formatDateTime(review.createdAt),
+                },
+                {
+                  label: "Started",
+                  value: formatDateTime(review.startedAt),
+                },
+              ]}
+            />
           </div>
+          <PromptCard prompt={review.prompt} />
         </div>
       ) : null}
 
@@ -304,19 +278,19 @@ export default function ReviewDetailPage() {
       ) : null}
 
       {review.status === "CANCELLED" ? (
-        <div className="rounded-xl border border-border bg-card/60 p-5 text-sm text-muted-foreground">
+        <div className="rounded-lg border border-border bg-card p-4 text-[13px] text-muted-foreground">
           This review was cancelled and did not produce results.
         </div>
       ) : null}
 
       {review.status === "COMPLETED" ? (
         <div className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-[240px_1fr]">
+          <div className="grid gap-4 md:grid-cols-[220px_1fr]">
             <Card>
               <CardHeader>
                 <CardTitle>
-                  <Gauge className="size-4 text-primary" />
-                  Review score
+                  <Gauge className="size-4 text-muted-foreground" />
+                  Score
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -334,7 +308,7 @@ export default function ReviewDetailPage() {
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
                       <div
-                        className={`h-full rounded-full bg-gradient-to-r ${scoreTone(review.score).bar}`}
+                        className={`h-full rounded-full ${scoreTone(review.score).bar}`}
                         style={{
                           width: `${Math.min(100, Math.max(0, review.score))}%`,
                         }}
@@ -347,7 +321,7 @@ export default function ReviewDetailPage() {
                     </p>
                   </>
                 ) : (
-                  <p className="text-sm text-muted-foreground">No score</p>
+                  <p className="text-[13px] text-muted-foreground">No score</p>
                 )}
               </CardContent>
             </Card>
@@ -355,7 +329,6 @@ export default function ReviewDetailPage() {
             <Card>
               <CardHeader>
                 <CardTitle>
-                  <ScrollText className="size-4 text-primary" />
                   {review.prompt ? "Prompt response" : "Summary"}
                 </CardTitle>
                 <CardAction>
@@ -370,7 +343,7 @@ export default function ReviewDetailPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-sm leading-relaxed whitespace-pre-wrap text-zinc-300">
+                <p className="text-[13px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
                   {review.summary ||
                     (review.prompt
                       ? "No response was returned."
@@ -383,16 +356,16 @@ export default function ReviewDetailPage() {
           <Card
             className={
               postedToGithub
-                ? "border-emerald-500/25 bg-emerald-500/[0.04]"
+                ? "border-success/20 bg-success/[0.03]"
                 : undefined
             }
           >
             <CardHeader>
               <CardTitle>
                 {postedToGithub ? (
-                  <CheckCircle2 className="size-4 text-emerald-300" />
+                  <CheckCircle2 className="size-4 text-success" />
                 ) : (
-                  <Send className="size-4 text-primary" />
+                  <Send className="size-4 text-muted-foreground" />
                 )}
                 {postedToGithub ? "Posted to GitHub" : "Post to GitHub"}
               </CardTitle>
@@ -450,56 +423,46 @@ export default function ReviewDetailPage() {
 
           <PromptCard prompt={review.prompt} />
 
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <Calendar className="size-4 text-primary" />
-                Run details
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <MetaGrid
-                items={[
-                  {
-                    label: "Head commit",
-                    value: formatSha(review.headSha, 12),
-                    mono: true,
-                  },
-                  {
-                    label: "Base commit",
-                    value: formatSha(pullRequest.baseSha, 12),
-                    mono: true,
-                  },
-                  {
-                    label: "Started",
-                    value: formatDateTime(review.startedAt),
-                  },
-                  {
-                    label: "Completed",
-                    value: formatDateTime(review.completedAt),
-                  },
-                ]}
-              />
-            </CardContent>
-          </Card>
+          <div className="rounded-lg border border-border bg-card px-4 py-3.5">
+            <MetaGrid
+              items={[
+                {
+                  label: "Head commit",
+                  value: formatSha(review.headSha, 12),
+                  mono: true,
+                },
+                {
+                  label: "Base commit",
+                  value: formatSha(pullRequest.baseSha, 12),
+                  mono: true,
+                },
+                {
+                  label: "Started",
+                  value: formatDateTime(review.startedAt),
+                },
+                {
+                  label: "Completed",
+                  value: formatDateTime(review.completedAt),
+                },
+              ]}
+            />
+          </div>
 
-          <Card>
-            <CardHeader className="flex-row items-start justify-between gap-3">
-              <div className="space-y-1">
-                <CardTitle>
-                  <ShieldAlert className="size-4 text-primary" />
+          <section className="space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <ShieldAlert className="size-4 text-muted-foreground" />
                   Findings
-                </CardTitle>
-                <CardDescription>
+                </h2>
+                <p className="mt-0.5 text-[13px] text-muted-foreground">
                   Issues found in this pull request diff, ordered by severity.
-                </CardDescription>
+                </p>
               </div>
               <Badge variant="outline">{findings.length}</Badge>
-            </CardHeader>
-            <CardContent>
-              <FindingsList findings={findings} />
-            </CardContent>
-          </Card>
+            </div>
+            <FindingsList findings={findings} />
+          </section>
         </div>
       ) : null}
     </div>

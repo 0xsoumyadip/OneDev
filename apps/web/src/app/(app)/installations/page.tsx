@@ -15,13 +15,6 @@ import { EmptyState, ErrorPanel, ListSkeleton } from "@/components/feedback";
 import { PageHeader } from "@/components/page-header";
 import { AccountTypeBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { useAsyncResource } from "@/hooks/use-async-resource";
 import {
   getErrorMessage,
@@ -32,6 +25,24 @@ import {
 import { formatDateTime } from "@/lib/format";
 import { useToastStore } from "@/lib/store/toast-store";
 import type { GithubInstallation } from "@/lib/types";
+
+const steps = [
+  {
+    step: "01",
+    title: "Install the GitHub App",
+    body: "Choose the account or organization and the repositories OneDev can access.",
+  },
+  {
+    step: "02",
+    title: "Installation is linked",
+    body: "The GitHub App setup callback stores the installation against your OneDev user.",
+  },
+  {
+    step: "03",
+    title: "Sync repositories",
+    body: "Queue a sync to import repository names, branches, languages, and visibility.",
+  },
+];
 
 export default function InstallationsPage() {
   const { data, loading, error, reload } = useAsyncResource(
@@ -130,11 +141,7 @@ export default function InstallationsPage() {
               onClick={() => void handleInstall()}
               disabled={installing}
             >
-              {installing ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                <Plus />
-              )}
+              {installing ? <Loader2 className="animate-spin" /> : <Plus />}
               {installing ? "Opening GitHub…" : "Install GitHub App"}
             </Button>
           </>
@@ -162,87 +169,68 @@ export default function InstallationsPage() {
                 onClick={() => void handleInstall()}
                 disabled={installing}
               >
-                {installing ? (
-                  <Loader2 className="animate-spin" />
-                ) : (
-                  <Plus />
-                )}
+                {installing ? <Loader2 className="animate-spin" /> : <Plus />}
                 {installing ? "Opening GitHub…" : "Install GitHub App"}
               </Button>
             }
           />
-          <Card>
-            <CardHeader>
-              <CardTitle>How installations connect</CardTitle>
-              <CardDescription>
+
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-semibold text-foreground">
+                How installations connect
+              </h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 OneDev uses a GitHub App rather than repository access tokens.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ol className="grid gap-3 sm:grid-cols-3">
-                {[
-                  {
-                    step: "01",
-                    title: "Install the GitHub App",
-                    body: "Choose the account or organization and the repositories OneDev can access.",
-                  },
-                  {
-                    step: "02",
-                    title: "Installation is linked",
-                    body: "The GitHub App setup callback stores the installation against your OneDev user.",
-                  },
-                  {
-                    step: "03",
-                    title: "Sync repositories",
-                    body: "Queue a sync to import repository names, branches, languages, and visibility.",
-                  },
-                ].map((item) => (
-                  <li
-                    key={item.step}
-                    className="rounded-lg border border-border bg-black/20 p-4"
-                  >
-                    <span className="font-mono text-[11px] text-primary">
-                      {item.step}
-                    </span>
-                    <p className="mt-2 text-sm font-medium text-foreground">
-                      {item.title}
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      {item.body}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </CardContent>
-          </Card>
+              </p>
+            </div>
+            <ol className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              {steps.map((item) => (
+                <li key={item.step} className="p-4">
+                  <span className="font-mono text-[11px] text-primary">
+                    {item.step}
+                  </span>
+                  <p className="mt-2 text-[13px] font-medium text-foreground">
+                    {item.title}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    {item.body}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          {data.map((installation) => {
-            const isSyncing = syncingId === installation.id;
-            const AccountIcon =
-              installation.accountType === "ORGANIZATION" ? Building2 : User;
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
+          <div className="divide-y divide-border">
+            {data.map((installation) => {
+              const isSyncing = syncingId === installation.id;
+              const AccountIcon =
+                installation.accountType === "ORGANIZATION" ? Building2 : User;
 
-            return (
-              <Card key={installation.id}>
-                <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              return (
+                <div
+                  key={installation.id}
+                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-black/30 text-muted-foreground">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-secondary/50 text-muted-foreground">
                       <AccountIcon className="size-4" />
                     </span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate text-sm font-semibold text-foreground">
+                        <h2 className="truncate text-[13px] font-semibold text-foreground">
                           {installation.accountLogin}
                         </h2>
                         <AccountTypeBadge
                           accountType={installation.accountType}
                         />
                       </div>
-                      <p className="mt-1 font-mono text-xs text-muted-foreground">
+                      <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                         Installation ID {installation.installationId}
                       </p>
-                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
                         <span className="inline-flex items-center gap-1.5">
                           <FolderGit2 className="size-3.5" />
                           {installation._count?.repositories ?? 0} repositories
@@ -267,10 +255,10 @@ export default function InstallationsPage() {
                     />
                     {isSyncing ? "Queueing…" : "Sync repositories"}
                   </Button>
-                </CardContent>
-              </Card>
-            );
-          })}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

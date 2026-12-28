@@ -28,20 +28,20 @@ export function Toaster() {
         return (
           <div
             key={toast.id}
-            className="pointer-events-auto flex items-start gap-3 rounded-xl border border-border bg-card/95 p-3.5 shadow-2xl shadow-black/50 backdrop-blur"
+            className="pointer-events-auto flex items-start gap-3 rounded-lg border border-border bg-popover p-3 shadow-lg shadow-black/40"
           >
             <Icon
               className={cn(
                 "mt-0.5 size-4 shrink-0",
                 toast.variant === "success"
-                  ? "text-emerald-300"
+                  ? "text-success"
                   : toast.variant === "error"
-                    ? "text-rose-300"
-                    : "text-sky-300",
+                    ? "text-destructive"
+                    : "text-info",
               )}
             />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-foreground">
+              <p className="text-[13px] font-medium text-foreground">
                 {toast.title}
               </p>
               {toast.description ? (

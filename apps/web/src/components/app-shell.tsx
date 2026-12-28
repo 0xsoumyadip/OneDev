@@ -4,7 +4,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Activity,
   Code2,
   FolderGit2,
   LayoutDashboard,
@@ -28,13 +27,6 @@ const navigation = [
     matches: (pathname: string) => pathname === "/dashboard",
   },
   {
-    href: "/installations",
-    label: "Installations",
-    icon: PlugZap,
-    matches: (pathname: string) =>
-      pathname === "/installations" || pathname.startsWith("/installations/"),
-  },
-  {
     href: "/repositories",
     label: "Repositories",
     icon: FolderGit2,
@@ -44,82 +36,150 @@ const navigation = [
       pathname.startsWith("/pull-requests/") ||
       pathname.startsWith("/reviews/"),
   },
+  {
+    href: "/installations",
+    label: "Installations",
+    icon: PlugZap,
+    matches: (pathname: string) =>
+      pathname === "/installations" || pathname.startsWith("/installations/"),
+  },
 ];
 
 function pageTitle(pathname: string): string {
   if (pathname === "/dashboard") return "Overview";
-  if (pathname.startsWith("/installations")) return "Installations";
   if (pathname === "/repositories") return "Repositories";
   if (pathname.startsWith("/repositories/")) return "Repository";
   if (pathname.startsWith("/pull-requests/")) return "Pull request";
   if (pathname.startsWith("/reviews/")) return "Review";
+  if (pathname.startsWith("/installations")) return "Installations";
   return "OneDev";
 }
 
-function SidebarContent({ pathname }: { pathname: string }) {
+function Avatar({
+  name,
+  image,
+  className,
+}: {
+  name: string;
+  image?: string | null;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-[10px] font-semibold text-foreground",
+        className,
+      )}
+    >
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={image}
+          alt={name}
+          className="size-full object-cover"
+          referrerPolicy="no-referrer"
+        />
+      ) : (
+        getInitials(name)
+      )}
+    </span>
+  );
+}
+
+function SidebarContent({
+  pathname,
+  onNavigate,
+}: {
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  const user = useAuthStore((state) => state.user);
+  const signOut = useAuthStore((state) => state.signOut);
+  const pushToast = useToastStore((state) => state.push);
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await signOut();
+      pushToast({ title: "Signed out", variant: "default" });
+      router.replace("/");
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   return (
     <div className="flex h-full flex-col">
       <Link
         href="/dashboard"
-        className="flex items-center gap-3 px-5 py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        onClick={onNavigate}
+        className="flex h-14 items-center gap-2.5 px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
       >
-        <span className="flex size-9 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary shadow-[0_0_24px_-8px_var(--primary)]">
-          <Code2 className="size-5" />
+        <span className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <Code2 className="size-4" />
         </span>
-        <span className="leading-tight">
-          <span className="block text-sm font-semibold tracking-tight text-foreground">
-            OneDev
-          </span>
-          <span className="block text-[11px] text-muted-foreground">
-            Repository intelligence
-          </span>
+        <span className="text-sm font-semibold tracking-tight text-foreground">
+          OneDev
         </span>
       </Link>
 
-      <div className="px-3">
-        <div className="mx-2 h-px bg-border" />
-      </div>
+      <nav className="flex-1 space-y-0.5 px-2 py-2">
+        {navigation.map((item) => {
+          const active = item.matches(pathname);
+          const Icon = item.icon;
 
-      <div className="flex-1 overflow-y-auto px-3 py-4">
-        <p className="px-3 pb-2 text-[10px] font-semibold tracking-[0.18em] text-muted-foreground/70 uppercase">
-          Workspace
-        </p>
-        <nav className="space-y-1">
-          {navigation.map((item) => {
-            const active = item.matches(pathname);
-            const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                active
+                  ? "bg-accent text-foreground"
+                  : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+              )}
+            >
+              <Icon className="size-4 shrink-0" />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
-                  active
-                    ? "border-primary/20 bg-primary/10 text-primary"
-                    : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
-                )}
-              >
-                <Icon className="size-4 shrink-0" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-
-      <div className="p-4">
-        <div className="rounded-xl border border-border bg-black/25 p-3.5">
-          <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-            <Activity className="size-3.5 text-primary" />
-            Async pipeline
+      {user ? (
+        <div className="border-t border-border p-2">
+          <div className="flex items-center gap-2.5 rounded-md px-2 py-2">
+            <Avatar name={user.name} image={user.image} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-medium text-foreground">
+                {user.name}
+              </p>
+              <p className="truncate text-[11px] text-muted-foreground">
+                {user.email}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Sign out"
+              title="Sign out"
+              disabled={signingOut}
+              onClick={handleSignOut}
+            >
+              {signingOut ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <LogOut />
+              )}
+            </Button>
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
-            Analyses, reviews, and GitHub posting run in the background worker
-            queue.
-          </p>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }
@@ -159,7 +219,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background">
         <Loader2 className="size-5 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           {status === "loading"
             ? "Checking your session…"
             : "Redirecting to sign in…"}
@@ -170,7 +230,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border bg-sidebar lg:block">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 border-r border-border bg-sidebar lg:block">
         <SidebarContent pathname={pathname} />
       </aside>
 
@@ -179,28 +239,31 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             aria-label="Close navigation"
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/70"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative h-full w-64 max-w-[80vw] border-r border-border bg-sidebar shadow-2xl">
+          <aside className="relative h-full w-60 max-w-[80vw] border-r border-border bg-sidebar shadow-xl">
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
               aria-label="Close navigation"
-              className="absolute top-4 right-3"
+              className="absolute top-3.5 right-3"
               onClick={() => setMobileOpen(false)}
             >
               <X />
             </Button>
-            <SidebarContent pathname={pathname} />
+            <SidebarContent
+              pathname={pathname}
+              onNavigate={() => setMobileOpen(false)}
+            />
           </aside>
         </div>
       ) : null}
 
-      <div className="flex min-h-screen flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-border/80 bg-background/80 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-h-screen flex-1 flex-col lg:pl-60">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border bg-background/80 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2">
             <Button
               type="button"
               variant="ghost"
@@ -211,33 +274,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Menu />
             </Button>
-            <span className="truncate text-sm font-medium text-foreground">
+            <span className="truncate text-[13px] font-medium text-foreground">
               {pageTitle(pathname)}
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="hidden min-w-0 text-right sm:block">
-              <p className="max-w-48 truncate text-xs font-medium text-foreground">
-                {user.name}
-              </p>
-              <p className="max-w-48 truncate text-[11px] text-muted-foreground">
-                {user.email}
-              </p>
-            </div>
-            <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-xs font-semibold text-foreground">
-              {user.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={user.image}
-                  alt={user.name}
-                  className="size-full object-cover"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                getInitials(user.name)
-              )}
-            </span>
+          <div className="flex items-center gap-2 lg:hidden">
+            <Avatar name={user.name} image={user.image} />
             <Button
               type="button"
               variant="ghost"
@@ -256,14 +299,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="relative flex-1">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(52,211,153,0.07),transparent_65%)]"
-          />
-          <div className="relative mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            {children}
-          </div>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {children}
         </main>
       </div>
     </div>

@@ -1,19 +1,5 @@
 import type { ComponentType, SVGProps } from "react";
-import {
-  AlertTriangle,
-  Ban,
-  CheckCircle2,
-  Clock3,
-  GitMerge,
-  GitPullRequest,
-  Globe,
-  Hourglass,
-  Loader2,
-  Lock,
-  MessageSquare,
-  ShieldAlert,
-  XCircle,
-} from "lucide-react";
+import { Globe, Lock } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import type {
@@ -29,44 +15,73 @@ import { cn } from "@/lib/utils";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
-interface BadgeStyle {
+interface Tone {
   label: string;
-  className: string;
-  icon: Icon;
+  dot: string;
+  text: string;
+  bg: string;
 }
 
-const statusStyles: Record<AnalysisStatus | ReviewStatus, BadgeStyle> = {
+const statusStyles: Record<AnalysisStatus | ReviewStatus, Tone> = {
   PENDING: {
     label: "Pending",
-    className: "border-zinc-500/30 bg-zinc-500/10 text-zinc-300",
-    icon: Clock3,
+    dot: "bg-zinc-400",
+    text: "text-zinc-300",
+    bg: "bg-zinc-500/10",
   },
   QUEUED: {
     label: "Queued",
-    className: "border-amber-500/25 bg-amber-500/10 text-amber-300",
-    icon: Hourglass,
+    dot: "bg-warning",
+    text: "text-warning",
+    bg: "bg-warning/10",
   },
   RUNNING: {
     label: "Running",
-    className: "border-sky-500/25 bg-sky-500/10 text-sky-300",
-    icon: Loader2,
+    dot: "bg-info animate-pulse",
+    text: "text-info",
+    bg: "bg-info/10",
   },
   COMPLETED: {
     label: "Completed",
-    className: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
-    icon: CheckCircle2,
+    dot: "bg-success",
+    text: "text-success",
+    bg: "bg-success/10",
   },
   FAILED: {
     label: "Failed",
-    className: "border-rose-500/30 bg-rose-500/10 text-rose-300",
-    icon: XCircle,
+    dot: "bg-destructive",
+    text: "text-destructive",
+    bg: "bg-destructive/10",
   },
   CANCELLED: {
     label: "Cancelled",
-    className: "border-zinc-500/30 bg-zinc-500/10 text-zinc-400",
-    icon: Ban,
+    dot: "bg-zinc-500",
+    text: "text-zinc-400",
+    bg: "bg-zinc-500/10",
   },
 };
+
+function ToneBadge({
+  tone,
+  className,
+}: {
+  tone: Tone;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex w-fit shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        tone.bg,
+        tone.text,
+        className,
+      )}
+    >
+      <span className={cn("size-1.5 rounded-full", tone.dot)} />
+      {tone.label}
+    </span>
+  );
+}
 
 export function StatusBadge({
   status,
@@ -75,72 +90,66 @@ export function StatusBadge({
   status: AnalysisStatus | ReviewStatus;
   className?: string;
 }) {
-  const style = statusStyles[status] ?? statusStyles.PENDING;
-  const Icon = style.icon;
-
-  return (
-    <Badge className={cn(style.className, className)}>
-      <Icon className={status === "RUNNING" ? "animate-spin" : undefined} />
-      {style.label}
-    </Badge>
-  );
+  const tone = statusStyles[status] ?? statusStyles.PENDING;
+  return <ToneBadge tone={tone} className={className} />;
 }
 
-const severityStyles: Record<FindingSeverity, BadgeStyle> = {
+const severityStyles: Record<FindingSeverity, Tone> = {
   CRITICAL: {
     label: "Critical",
-    className: "border-rose-500/40 bg-rose-500/15 text-rose-300",
-    icon: ShieldAlert,
+    dot: "bg-destructive",
+    text: "text-destructive",
+    bg: "bg-destructive/10",
   },
   HIGH: {
     label: "High",
-    className: "border-orange-500/35 bg-orange-500/10 text-orange-300",
-    icon: AlertTriangle,
+    dot: "bg-orange-400",
+    text: "text-orange-300",
+    bg: "bg-orange-500/10",
   },
   MEDIUM: {
     label: "Medium",
-    className: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-    icon: AlertTriangle,
+    dot: "bg-warning",
+    text: "text-warning",
+    bg: "bg-warning/10",
   },
   LOW: {
     label: "Low",
-    className: "border-sky-500/30 bg-sky-500/10 text-sky-300",
-    icon: AlertTriangle,
+    dot: "bg-info",
+    text: "text-info",
+    bg: "bg-info/10",
   },
   INFO: {
     label: "Info",
-    className: "border-zinc-500/30 bg-zinc-500/10 text-zinc-300",
-    icon: MessageSquare,
+    dot: "bg-zinc-400",
+    text: "text-zinc-300",
+    bg: "bg-zinc-500/10",
   },
 };
 
 export function SeverityBadge({ severity }: { severity: FindingSeverity }) {
-  const style = severityStyles[severity] ?? severityStyles.INFO;
-  const Icon = style.icon;
-
-  return (
-    <Badge className={style.className}>
-      <Icon />
-      {style.label}
-    </Badge>
-  );
+  const tone = severityStyles[severity] ?? severityStyles.INFO;
+  return <ToneBadge tone={tone} />;
 }
 
-const recommendationStyles: Record<ReviewRecommendation, BadgeStyle> = {
+const recommendationStyles: Record<ReviewRecommendation, Tone> = {
   APPROVE: {
     label: "Approve",
-    className: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
-    icon: CheckCircle2,
+    dot: "bg-success",
+    text: "text-success",
+    bg: "bg-success/10",
   },
   COMMENT: {
     label: "Comment",
-    className: "border-sky-500/25 bg-sky-500/10 text-sky-300",
-    icon: MessageSquare,
+    dot: "bg-info",
+    text: "text-info",
+    bg: "bg-info/10",
   },
   REQUEST_CHANGES: {
     label: "Request changes",
-    className: "border-rose-500/30 bg-rose-500/10 text-rose-300",
-    icon: AlertTriangle,
+    dot: "bg-destructive",
+    text: "text-destructive",
+    bg: "bg-destructive/10",
   },
 };
 
@@ -153,64 +162,54 @@ export function RecommendationBadge({
     return <Badge variant="outline">No recommendation</Badge>;
   }
 
-  const style =
+  const tone =
     recommendationStyles[recommendation] ?? recommendationStyles.COMMENT;
-  const Icon = style.icon;
-
-  return (
-    <Badge className={style.className}>
-      <Icon />
-      {style.label}
-    </Badge>
-  );
+  return <ToneBadge tone={tone} />;
 }
 
 export function VisibilityBadge({ visibility }: { visibility: Visibility }) {
   const isPrivate = visibility === "PRIVATE";
-  const Icon = isPrivate ? Lock : Globe;
+  const Icon: Icon = isPrivate ? Lock : Globe;
 
   return (
-    <Badge
-      variant="outline"
-      className={isPrivate ? "text-amber-300/90" : "text-zinc-400"}
-    >
+    <Badge variant="outline" className="gap-1">
       <Icon />
       {isPrivate ? "Private" : "Public"}
     </Badge>
   );
 }
 
-const pullRequestStateStyles: Record<PullRequestState, BadgeStyle> = {
+const pullRequestStateStyles: Record<PullRequestState, Tone> = {
   OPEN: {
     label: "Open",
-    className: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
-    icon: GitPullRequest,
+    dot: "bg-success",
+    text: "text-success",
+    bg: "bg-success/10",
   },
   CLOSED: {
     label: "Closed",
-    className: "border-rose-500/30 bg-rose-500/10 text-rose-300",
-    icon: XCircle,
+    dot: "bg-destructive",
+    text: "text-destructive",
+    bg: "bg-destructive/10",
   },
   MERGED: {
     label: "Merged",
-    className: "border-violet-500/30 bg-violet-500/10 text-violet-300",
-    icon: GitMerge,
+    dot: "bg-merged",
+    text: "text-merged",
+    bg: "bg-merged/10",
   },
 };
 
 export function PullRequestStateBadge({ state }: { state: PullRequestState }) {
-  const style = pullRequestStateStyles[state] ?? pullRequestStateStyles.OPEN;
-  const Icon = style.icon;
-
-  return (
-    <Badge className={style.className}>
-      <Icon />
-      {style.label}
-    </Badge>
-  );
+  const tone = pullRequestStateStyles[state] ?? pullRequestStateStyles.OPEN;
+  return <ToneBadge tone={tone} />;
 }
 
-export function AccountTypeBadge({ accountType }: { accountType: GithubAccountType }) {
+export function AccountTypeBadge({
+  accountType,
+}: {
+  accountType: GithubAccountType;
+}) {
   return (
     <Badge variant="outline">
       {accountType === "ORGANIZATION" ? "Organization" : "User"}

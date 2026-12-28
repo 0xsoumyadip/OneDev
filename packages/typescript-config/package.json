@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
+  "scripts": {
+    "build": "echo no build step required"
+  },
   "publishConfig": {
     "access": "public"
   }

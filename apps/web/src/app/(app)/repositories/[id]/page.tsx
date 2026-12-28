@@ -17,15 +17,19 @@ import {
   DetailSkeleton,
   EmptyState,
   ErrorPanel,
-  ListSkeleton,
   PageLoading,
 } from "@/components/feedback";
 import { MetaGrid } from "@/components/meta-grid";
 import { PageHeader } from "@/components/page-header";
 import { RepositoryAnalysisChat } from "@/components/repository-analysis-chat";
-import { StatusBadge, VisibilityBadge } from "@/components/status-badge";
+import {
+  PullRequestStateBadge,
+  StatusBadge,
+  VisibilityBadge,
+} from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Card,
   CardContent,
@@ -69,10 +73,7 @@ export default function RepositoryDetailPage() {
   const id = params.id;
 
   const repo = useAsyncResource(() => getRepository(id), [id]);
-  const analyses = useAsyncResource(
-    () => listRepositoryAnalyses(id),
-    [id],
-  );
+  const analyses = useAsyncResource(() => listRepositoryAnalyses(id), [id]);
   const pullRequests = useAsyncResource(
     () => listRepositoryPullRequests(id),
     [id],
@@ -105,7 +106,7 @@ export default function RepositoryDetailPage() {
         <PageHeader
           title="Repository"
           backHref="/repositories"
-          backLabel="All repositories"
+          backLabel="Repositories"
         />
         <div className="space-y-3">
           <DetailSkeleton />
@@ -121,12 +122,9 @@ export default function RepositoryDetailPage() {
         <PageHeader
           title="Repository"
           backHref="/repositories"
-          backLabel="All repositories"
+          backLabel="Repositories"
         />
-        <ErrorPanel
-          message={repo.error}
-          onRetry={() => void repo.reload()}
-        />
+        <ErrorPanel message={repo.error} onRetry={() => void repo.reload()} />
       </div>
     );
   }
@@ -142,7 +140,7 @@ export default function RepositoryDetailPage() {
       <PageHeader
         eyebrow="Repository"
         backHref="/repositories"
-        backLabel="All repositories"
+        backLabel="Repositories"
         title={
           <span className="flex flex-wrap items-center gap-2.5">
             {repository.name}
@@ -156,13 +154,9 @@ export default function RepositoryDetailPage() {
         actions={
           <>
             <Button asChild variant="outline" size="sm">
-              <a
-                href={repository.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a href={repository.url} target="_blank" rel="noopener noreferrer">
                 <ExternalLink />
-                Open on GitHub
+                GitHub
               </a>
             </Button>
             <Button
@@ -183,36 +177,34 @@ export default function RepositoryDetailPage() {
         }
       />
 
-      <Card className="mb-4">
-        <CardContent>
-          <MetaGrid
-            items={[
-              {
-                label: "Default branch",
-                mono: true,
-                value: (
-                  <span className="inline-flex items-center gap-1.5">
-                    <GitBranch className="size-3.5 text-muted-foreground" />
-                    {repository.defaultBranch}
-                  </span>
-                ),
-              },
-              {
-                label: "Language",
-                value: repository.language ?? "—",
-              },
-              {
-                label: "Last synced",
-                value: formatDateTime(repository.lastSyncedAt),
-              },
-              {
-                label: "Last updated",
-                value: formatDateTime(repository.updatedAt),
-              },
-            ]}
-          />
-        </CardContent>
-      </Card>
+      <div className="mb-4 rounded-lg border border-border bg-card px-4 py-3.5">
+        <MetaGrid
+          items={[
+            {
+              label: "Default branch",
+              mono: true,
+              value: (
+                <span className="inline-flex items-center gap-1.5">
+                  <GitBranch className="size-3.5 text-muted-foreground" />
+                  {repository.defaultBranch}
+                </span>
+              ),
+            },
+            {
+              label: "Language",
+              value: repository.language ?? "—",
+            },
+            {
+              label: "Last synced",
+              value: formatDateTime(repository.lastSyncedAt),
+            },
+            {
+              label: "Last updated",
+              value: formatDateTime(repository.updatedAt),
+            },
+          ]}
+        />
+      </div>
 
       {analyses.error ? (
         <div className="mb-4">
@@ -223,83 +215,8 @@ export default function RepositoryDetailPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] lg:items-start">
-        <Card className="order-2 lg:sticky lg:top-20 lg:order-1">
-          <CardHeader className="flex-row items-start justify-between gap-3">
-            <div className="space-y-1">
-              <CardTitle>
-                <History className="size-4 text-primary" />
-                Analysis history
-              </CardTitle>
-              <CardDescription>
-                Past analysis runs for this repository, newest first. Select a
-                run to view its full details in the chat.
-              </CardDescription>
-            </div>
-            {analysisList.length > 0 ? (
-              <Badge variant="outline">{analysisList.length}</Badge>
-            ) : null}
-          </CardHeader>
-          <CardContent>
-            {analyses.loading && !analyses.data ? (
-              <ListSkeleton rows={2} />
-            ) : analysisList.length === 0 ? (
-              <EmptyState
-                icon={BrainCircuit}
-                title="No analysis history yet"
-                description="Ask a question in the chat to queue your first run. Active and completed runs will appear here."
-              />
-            ) : (
-              <div className="max-h-[540px] divide-y divide-border/70 overflow-y-auto pr-1">
-                {analysisList.map((analysis) => (
-                  <button
-                    key={analysis.id}
-                    type="button"
-                    onClick={() => selectAnalysis(analysis.id)}
-                    aria-current={
-                      selectedAnalysisId === analysis.id ? "true" : undefined
-                    }
-                    className={cn(
-                      "group block w-full rounded-lg px-2 py-3 text-left transition-colors first:pt-0 last:pb-0 hover:bg-secondary/50",
-                      selectedAnalysisId === analysis.id &&
-                        "bg-primary/[0.08] ring-1 ring-primary/25",
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-200 group-hover:text-primary">
-                        {analysis.prompt || "Repository architecture analysis"}
-                      </p>
-                      <StatusBadge status={analysis.status} />
-                    </div>
-
-                    {analysis.summary ? (
-                      <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
-                        {analysis.summary}
-                      </p>
-                    ) : (
-                      <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
-                        {isActiveStatus(analysis.status)
-                          ? "Waiting for the worker to finish this run…"
-                          : "No summary was returned."}
-                      </p>
-                    )}
-
-                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
-                      <span className="font-mono">
-                        {formatSha(analysis.commitSha, 10)}
-                      </span>
-                      <span>Score {formatScore(analysis.score)}</span>
-                      <span>{analysis._count?.findings ?? 0} findings</span>
-                      <span>{formatRelativeTime(analysis.createdAt)}</span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <div className="order-1 lg:order-2">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+        <div className="min-w-0">
           <RepositoryAnalysisChat
             key={repository.id}
             repositoryId={repository.id}
@@ -314,12 +231,88 @@ export default function RepositoryDetailPage() {
             onClearSelection={() => selectAnalysis(null)}
           />
         </div>
+
+        <Card className="lg:sticky lg:top-20">
+          <CardHeader className="flex-row items-start justify-between gap-3">
+            <div className="space-y-1">
+              <CardTitle>
+                <History className="size-4 text-muted-foreground" />
+                Analysis history
+              </CardTitle>
+              <CardDescription>
+                Select a run to load it into the chat.
+              </CardDescription>
+            </div>
+            {analysisList.length > 0 ? (
+              <Badge variant="outline">{analysisList.length}</Badge>
+            ) : null}
+          </CardHeader>
+          <CardContent>
+            {analyses.loading && !analyses.data ? (
+              <div className="space-y-3">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+              </div>
+            ) : analysisList.length === 0 ? (
+              <EmptyState
+                icon={BrainCircuit}
+                title="No analysis history yet"
+                description="Ask a question in the chat to queue your first run. Active and completed runs will appear here."
+              />
+            ) : (
+              <div className="max-h-[540px] space-y-0.5 overflow-y-auto pr-1">
+                {analysisList.map((analysis) => (
+                  <button
+                    key={analysis.id}
+                    type="button"
+                    onClick={() => selectAnalysis(analysis.id)}
+                    aria-current={
+                      selectedAnalysisId === analysis.id ? "true" : undefined
+                    }
+                    className={cn(
+                      "group block w-full rounded-md px-2.5 py-2.5 text-left transition-colors hover:bg-accent/60",
+                      selectedAnalysisId === analysis.id && "bg-accent",
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 flex-1 truncate text-xs font-medium text-foreground group-hover:text-primary">
+                        {analysis.prompt || "Repository architecture analysis"}
+                      </p>
+                      <StatusBadge status={analysis.status} />
+                    </div>
+
+                    {analysis.summary ? (
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+                        {analysis.summary}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                        {isActiveStatus(analysis.status)
+                          ? "Waiting for the worker to finish this run…"
+                          : "No summary was returned."}
+                      </p>
+                    )}
+
+                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+                      <span className="font-mono">
+                        {formatSha(analysis.commitSha, 10)}
+                      </span>
+                      <span>Score {formatScore(analysis.score)}</span>
+                      <span>{analysis._count?.findings ?? 0} findings</span>
+                      <span>{formatRelativeTime(analysis.createdAt)}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       <Card className="mt-4">
         <CardHeader>
           <CardTitle>
-            <GitPullRequest className="size-4 text-primary" />
+            <GitPullRequest className="size-4 text-muted-foreground" />
             Pull requests
           </CardTitle>
           <CardDescription>
@@ -329,7 +322,10 @@ export default function RepositoryDetailPage() {
         </CardHeader>
         <CardContent>
           {pullRequests.loading && !pullRequests.data ? (
-            <ListSkeleton rows={2} />
+            <div className="space-y-3">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
           ) : pullRequests.error ? (
             <ErrorPanel
               message={pullRequests.error}
@@ -342,14 +338,14 @@ export default function RepositoryDetailPage() {
               description="Pull requests associated with this repository will appear here once they are synced."
             />
           ) : (
-            <div className="divide-y divide-border/70">
+            <div className="divide-y divide-border">
               {prList.map((pullRequest) => (
                 <Link
                   key={pullRequest.id}
                   href={`/pull-requests/${pullRequest.id}`}
-                  className="group flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                  className="group flex items-center gap-3 py-3 first:pt-0 last:pb-0 focus-visible:bg-accent/40"
                 >
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-black/30 text-muted-foreground group-hover:border-primary/25 group-hover:text-primary">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-secondary/50 text-muted-foreground group-hover:text-primary">
                     <GitPullRequest className="size-4" />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -357,25 +353,23 @@ export default function RepositoryDetailPage() {
                       <span className="font-mono text-xs text-muted-foreground">
                         #{pullRequest.number}
                       </span>
-                      <p className="truncate text-sm font-medium text-foreground group-hover:text-primary">
+                      <p className="truncate text-[13px] font-medium text-foreground group-hover:text-primary">
                         {pullRequest.title}
                       </p>
-                      <PullRequestStateInline state={pullRequest.state} />
+                      <PullRequestStateBadge state={pullRequest.state} />
                     </div>
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                       <span className="inline-flex items-center gap-1 font-mono">
                         <GitBranch className="size-3" />
                         {pullRequest.sourceBranch} → {repository.defaultBranch}
                       </span>
-                      <span>
-                        {pullRequest._count?.reviews ?? 0} reviews
-                      </span>
+                      <span>{pullRequest._count?.reviews ?? 0} reviews</span>
                       <span>
                         Updated {formatRelativeTime(pullRequest.updatedAt)}
                       </span>
                     </p>
                   </div>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                 </Link>
               ))}
             </div>
@@ -383,28 +377,5 @@ export default function RepositoryDetailPage() {
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-function PullRequestStateInline({
-  state,
-}: {
-  state: "OPEN" | "CLOSED" | "MERGED";
-}) {
-  const styles: Record<string, string> = {
-    OPEN: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
-    CLOSED: "border-rose-500/30 bg-rose-500/10 text-rose-300",
-    MERGED: "border-violet-500/30 bg-violet-500/10 text-violet-300",
-  };
-  const labels: Record<string, string> = {
-    OPEN: "Open",
-    CLOSED: "Closed",
-    MERGED: "Merged",
-  };
-
-  return (
-    <Badge className={styles[state] ?? styles.OPEN}>
-      {labels[state] ?? state}
-    </Badge>
   );
 }

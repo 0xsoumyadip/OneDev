@@ -24,13 +24,6 @@ import { FindingsList } from "@/components/findings-list";
 import { MetaGrid } from "@/components/meta-grid";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { usePoll } from "@/hooks/use-poll";
@@ -322,9 +315,7 @@ export function RepositoryAnalysisChat({
     }
 
     if (trimmedPrompt.length > PROMPT_MAX_LENGTH) {
-      setFormError(
-        `Prompt must be ${PROMPT_MAX_LENGTH} characters or fewer.`,
-      );
+      setFormError(`Prompt must be ${PROMPT_MAX_LENGTH} characters or fewer.`);
       return;
     }
 
@@ -420,59 +411,56 @@ export function RepositoryAnalysisChat({
     Boolean(selectedAnalysisId) || messages.length > 0 || viewError !== null;
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="border-b border-border/70 pb-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <CardTitle>
-              <MessageSquarePlus className="size-4 text-primary" />
-              Ask about this repository
-            </CardTitle>
-            <CardDescription>
-              Chat with the worker about {repositoryName}. Questions, analysis
-              runs, architecture notes, and findings all appear here.
-            </CardDescription>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {showNewChat ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={startNewChat}
-              >
-                <MessageSquarePlus />
-                New chat
-              </Button>
-            ) : null}
-            <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[10px] font-medium text-primary sm:inline-flex">
-              <Sparkles className="size-3" />
-              AI worker
-            </span>
-          </div>
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
+      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <MessageSquarePlus className="size-4 text-muted-foreground" />
+            Ask about this repository
+          </h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Chat with the worker about {repositoryName}.
+          </p>
         </div>
-      </CardHeader>
+        <div className="flex shrink-0 items-center gap-2">
+          {showNewChat ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={startNewChat}
+            >
+              <MessageSquarePlus />
+              New chat
+            </Button>
+          ) : null}
+          <span className="hidden items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-[10px] font-medium text-primary sm:inline-flex">
+            <Sparkles className="size-3" />
+            AI worker
+          </span>
+        </div>
+      </div>
 
       <div
         ref={scrollRef}
-        className="flex h-[640px] flex-col gap-5 overflow-y-auto bg-black/10 px-4 py-5 sm:px-5"
+        className="flex h-[600px] flex-col gap-4 overflow-y-auto px-4 py-4"
       >
         {viewLoading ? (
-          <div className="m-auto flex flex-col items-center gap-2 text-sm text-muted-foreground">
+          <div className="m-auto flex flex-col items-center gap-2 text-[13px] text-muted-foreground">
             <Loader2 className="size-5 animate-spin text-primary" />
             Loading analysis…
           </div>
         ) : viewError ? (
-          <div className="m-auto max-w-md rounded-xl border border-rose-500/25 bg-rose-500/[0.06] px-5 py-4 text-center text-sm text-rose-200">
+          <div className="m-auto max-w-md rounded-lg border border-destructive/20 bg-destructive/[0.05] px-5 py-4 text-center text-[13px] text-destructive">
             {viewError}
           </div>
         ) : messages.length === 0 ? (
           <div className="m-auto flex w-full max-w-xl flex-col items-center gap-4 py-4 text-center">
-            <span className="flex size-11 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 text-primary shadow-[0_0_28px_-12px_var(--primary)]">
+            <span className="flex size-10 items-center justify-center rounded-full border border-border bg-secondary/50 text-primary">
               <Bot className="size-5" />
             </span>
             <div className="space-y-1">
-              <p className="text-sm font-medium text-foreground">
+              <p className="text-[13px] font-medium text-foreground">
                 What do you want to know about {repositoryName}?
               </p>
               <p className="text-xs leading-relaxed text-muted-foreground">
@@ -487,7 +475,7 @@ export function RepositoryAnalysisChat({
                   type="button"
                   onClick={() => void queueAnalysis(suggestion)}
                   disabled={submitting}
-                  className="rounded-xl border border-border bg-card/70 px-3 py-2.5 text-left text-xs leading-relaxed text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/[0.06] hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+                  className="rounded-md border border-border bg-card px-3 py-2.5 text-left text-xs leading-relaxed text-muted-foreground transition-colors outline-none hover:border-primary/30 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50"
                 >
                   {suggestion}
                 </button>
@@ -509,9 +497,9 @@ export function RepositoryAnalysisChat({
         )}
       </div>
 
-      <div className="border-t border-border/70 bg-card/90 p-3 sm:p-4">
+      <div className="border-t border-border p-3">
         <form onSubmit={handleSubmit} noValidate>
-          <div className="rounded-2xl border border-input bg-black/30 p-2 transition-[border-color,box-shadow] focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/20">
+          <div className="rounded-lg border border-input bg-background p-2 transition-colors focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/15">
             <Textarea
               id="analysis-chat-prompt"
               name="prompt"
@@ -525,7 +513,7 @@ export function RepositoryAnalysisChat({
               maxLength={PROMPT_MAX_LENGTH}
               rows={2}
               aria-label="Prompt"
-              className="max-h-40 min-h-[56px] resize-none border-0 bg-transparent px-2 py-1.5 text-sm leading-relaxed shadow-none focus-visible:border-0 focus-visible:ring-0"
+              className="max-h-40 min-h-[52px] resize-none border-0 bg-transparent px-2 py-1.5 text-[13px] leading-relaxed shadow-none focus-visible:border-0 focus-visible:ring-0"
             />
 
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
@@ -541,7 +529,7 @@ export function RepositoryAnalysisChat({
                   }}
                   placeholder={`Latest on ${defaultBranch}`}
                   aria-label="Commit SHA (optional)"
-                  className="h-7 w-44 border-transparent bg-secondary/60 px-2 font-mono text-[11px] shadow-none focus-visible:border-primary/40"
+                  className="h-7 w-44 border-transparent bg-secondary/60 px-2 font-mono text-[11px] shadow-none focus-visible:border-ring/40"
                   maxLength={64}
                   spellCheck={false}
                   autoCapitalize="off"
@@ -556,7 +544,6 @@ export function RepositoryAnalysisChat({
                 <Button
                   type="submit"
                   size="icon-sm"
-                  className="rounded-full"
                   aria-label="Send prompt"
                   disabled={submitting || !prompt.trim()}
                 >
@@ -571,7 +558,7 @@ export function RepositoryAnalysisChat({
           </div>
 
           {formError ? (
-            <p className="mt-2 px-1 text-[11px] text-rose-300">{formError}</p>
+            <p className="mt-2 px-1 text-[11px] text-destructive">{formError}</p>
           ) : (
             <p className="mt-2 px-1 text-[10px] leading-relaxed text-muted-foreground/70">
               Press Enter to send · Shift+Enter for a new line · Leave the
@@ -580,7 +567,7 @@ export function RepositoryAnalysisChat({
           )}
         </form>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -588,7 +575,7 @@ function UserChatMessage({ message }: { message: UserMessage }) {
   return (
     <div className="flex justify-end">
       <div className="max-w-[85%] space-y-1.5">
-        <div className="rounded-2xl rounded-br-md border border-primary/25 bg-primary/[0.12] px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
+        <div className="rounded-lg rounded-br-sm border border-primary/15 bg-primary/[0.08] px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap text-foreground">
           {message.content}
         </div>
         <div className="flex items-center justify-end gap-2 px-1 text-[10px] text-muted-foreground/70">
@@ -616,18 +603,18 @@ function AssistantChatMessage({
 
   return (
     <div className="flex items-start gap-3">
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary text-primary">
+      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-secondary/50 text-primary">
         {active ? (
-          <Loader2 className="size-4 animate-spin" />
+          <Loader2 className="size-3.5 animate-spin" />
         ) : (
-          <Bot className="size-4" />
+          <Bot className="size-3.5" />
         )}
       </span>
 
       <div className="min-w-0 flex-1 space-y-2">
-        <div className="rounded-2xl rounded-tl-md border border-border bg-card p-3 shadow-[0_8px_30px_-24px_rgba(0,0,0,0.9)] sm:p-4">
+        <div className="space-y-4">
           {active ? (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-background/40 px-3 py-2.5 text-xs text-muted-foreground">
               <StatusBadge status={message.status} />
               <span>
                 {message.status === "RUNNING"
@@ -641,14 +628,14 @@ function AssistantChatMessage({
               ) : null}
             </div>
           ) : message.status === "COMPLETED" ? (
-            <div className="space-y-5">
-              <p className="text-sm leading-relaxed whitespace-pre-wrap text-zinc-200">
+            <div className="space-y-4">
+              <p className="text-[13px] leading-relaxed whitespace-pre-wrap text-foreground/90">
                 {message.summary || "No response was returned."}
               </p>
 
               {hasArchitecture ? (
-                <section className="space-y-3 border-t border-border/70 pt-4">
-                  <h4 className="flex items-center gap-2 text-xs font-semibold tracking-wider text-primary/90 uppercase">
+                <section className="space-y-2.5 border-t border-border pt-3.5">
+                  <h4 className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
                     <Braces className="size-3.5" />
                     Architecture overview
                   </h4>
@@ -657,11 +644,11 @@ function AssistantChatMessage({
               ) : null}
 
               {message.findings.length > 0 ? (
-                <section className="space-y-3 border-t border-border/70 pt-4">
-                  <h4 className="flex items-center gap-2 text-xs font-semibold tracking-wider text-primary/90 uppercase">
+                <section className="space-y-2.5 border-t border-border pt-3.5">
+                  <h4 className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
                     <ShieldAlert className="size-3.5" />
                     Findings
-                    <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium tracking-normal text-muted-foreground normal-case">
+                    <span className="rounded border border-border px-1.5 text-[10px] text-muted-foreground">
                       {message.findings.length}
                     </span>
                   </h4>
@@ -669,8 +656,8 @@ function AssistantChatMessage({
                 </section>
               ) : null}
 
-              <section className="space-y-3 border-t border-border/70 pt-4">
-                <h4 className="flex items-center gap-2 text-xs font-semibold tracking-wider text-primary/90 uppercase">
+              <section className="space-y-2.5 border-t border-border pt-3.5">
+                <h4 className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
                   <Info className="size-3.5" />
                   Run details
                 </h4>
@@ -719,12 +706,12 @@ function AssistantChatMessage({
               </section>
             </div>
           ) : message.status === "FAILED" ? (
-            <p className="text-sm leading-relaxed text-rose-200">
+            <p className="text-[13px] leading-relaxed text-destructive">
               The worker could not complete this analysis. Check the worker logs
               and try again.
             </p>
           ) : (
-            <p className="text-sm leading-relaxed text-muted-foreground">
+            <p className="text-[13px] leading-relaxed text-muted-foreground">
               This analysis was cancelled.
             </p>
           )}
