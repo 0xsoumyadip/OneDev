@@ -4,8 +4,8 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "bun run --cwd ../../packages/database db:generate && bun build index.ts --outdir dist --target bun",
-    "build:vercel": "bun run --cwd ../../packages/database db:generate && bun build serverless.ts --outdir dist --target node --format esm",
+    "build": "cd ../../packages/database && bun run db:generate && cd ../../apps/api && bun build index.ts --outdir dist --target bun",
+    "build:vercel": "cd ../../packages/database && bun run db:generate && cd ../../apps/api && bun build serverless.ts --outdir dist --target node --format esm",
     "dev": "bun --watch index.ts",
     "start": "bun index.ts",
     "test": "bun test",
