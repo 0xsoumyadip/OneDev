@@ -1,0 +1,16 @@
+FROM oven/bun:1.4.4
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends git ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY . .
+
+RUN bun install --frozen-lockfile
+RUN cd packages/database && bun run db:generate
+
+WORKDIR /app/apps/worker
+
+CMD ["bun", "run", "start"]
