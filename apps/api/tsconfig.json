@@ -7,8 +7,12 @@
     "moduleDetection": "force",
     "jsx": "react-jsx",
     "allowJs": true,
-    "types": ["bun"],
-    "typeRoots": ["./node_modules/@types", "../../node_modules/@types"],
+    "types": ["bun", "onedev"],
+    "typeRoots": [
+      "./node_modules/@types",
+      "../../node_modules/@types",
+      "./types"
+    ],
 
     // Bundler mode
     "moduleResolution": "bundler",
