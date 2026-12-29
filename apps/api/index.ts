@@ -1,3 +1,4 @@
+/// <reference path="./src/types/express.d.ts" />
 import { startQueue, stopQueue } from "queue";
 import { createApp } from "./src/app";
 
