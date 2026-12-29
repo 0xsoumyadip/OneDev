@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-function resolveApiUrl(): string {
+function resolveApiUrl(): string | null {
   const raw = process.env.API_URL?.trim();
 
   if (!raw) {
@@ -12,19 +12,19 @@ function resolveApiUrl(): string {
     ? raw
     : `${isLocal ? "http" : "https"}://${raw}`;
 
-  let url: URL;
-
   try {
-    url = new URL(withProtocol);
+    const url = new URL(withProtocol);
+
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return null;
+    }
+
+    const path = url.pathname.replace(/\/+$/, "");
+
+    return `${url.origin}${path}`;
   } catch {
-    throw new Error(
-      `Invalid API_URL "${raw}". Set API_URL to an absolute URL such as https://api.example.com.`,
-    );
+    return null;
   }
-
-  const path = url.pathname.replace(/\/+$/, "");
-
-  return `${url.origin}${path}`;
 }
 
 const apiUrl = resolveApiUrl();
@@ -32,6 +32,13 @@ const apiUrl = resolveApiUrl();
 const nextConfig: NextConfig = {
   transpilePackages: ["auth"],
   async rewrites() {
+    if (!apiUrl) {
+      console.warn(
+        "API_URL is not a valid absolute URL. Skipping API proxy rewrites. Set API_URL to an origin such as https://api.example.com.",
+      );
+      return [];
+    }
+
     return [
       {
         source: "/api/auth/:path*",

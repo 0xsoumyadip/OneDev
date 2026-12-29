@@ -1,5 +1,5 @@
 import express from "express";
-import { errorMiddleware } from "./middlewares/error.middleware";
+import { errorMiddleware } from "./middlewares/error.middleware.ts";
 import cors from "cors";
 import installationsRoute from "./router/installations.routes.ts";
 import { authHandler } from "auth";
