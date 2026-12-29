@@ -8,6 +8,7 @@
     "check-types": "prisma generate && tsc --noEmit",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
     "db:validate": "prisma validate",
     "postinstall": "prisma generate"
   },
